@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Walker Cole — LinkedIn Content Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --wci-red: #8B1A1A;
+    --wci-red-dark: #6a1313;
+    --wci-red-light: #f5eaea;
+    --text-primary: #1a1a1a;
+    --text-secondary: #555;
+    --text-muted: #888;
+    --border: #e0e0e0;
+    --bg: #faf9f7;
+    --surface: #ffffff;
+    --surface-alt: #f4f3f0;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--wci-red);
+    padding: 1.1rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  header .wordmark {
+    font-family: 'DM Serif Display', serif;
+    color: white;
+    font-size: 1.25rem;
+    letter-spacing: 0.04em;
+  }
+  header .sub {
+    color: rgba(255,255,255,0.55);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  header .hdivider {
+    width: 1px;
+    height: 30px;
+    background: rgba(255,255,255,0.2);
+    margin: 0 0.5rem;
+  }
+  header .tool-name {
+    color: rgba(255,255,255,0.8);
+    font-size: 13px;
+  }
+
+  /* ── API Key Banner ── */
+  #apiKeyBanner {
+    background: #fff8e1;
+    border-bottom: 1px solid #ffe082;
+    padding: 0.75rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  #apiKeyBanner label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #5d4037;
+    white-space: nowrap;
+  }
+  #apiKeyBanner input {
+    flex: 1;
+    min-width: 260px;
+    max-width: 420px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-family: monospace;
+    border: 1px solid #ffe082;
+    border-radius: 6px;
+    background: white;
+    color: var(--text-primary);
+  }
+  #apiKeyBanner input:focus { outline: none; border-color: #ffc107; }
+  #apiKeyBanner .key-hint {
+    font-size: 12px;
+    color: #795548;
+  }
+  #apiKeyBanner .key-hint a {
+    color: var(--wci-red);
+    text-decoration: none;
+  }
+  #apiKeyBanner .key-hint a:hover { text-decoration: underline; }
+  #keyStatusDot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #ccc;
+    flex-shrink: 0;
+  }
+  #keyStatusDot.ok { background: #4caf50; }
+
+  /* ── Layout ── */
+  .workspace {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: calc(100vh - 112px);
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--surface-alt);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .post-type-btn {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    transition: background 0.12s;
+  }
+  .post-type-btn:hover { background: white; }
+  .post-type-btn.active {
+    background: white;
+    border-color: #bbb;
+    font-weight: 500;
+  }
+  .post-type-btn .btn-icon {
+    font-size: 15px;
+    color: var(--wci-red);
+  }
+
+  .chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .chip {
+    font-size: 11px;
+    padding: 4px 11px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    color: var(--text-secondary);
+    background: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.12s;
+  }
+  .chip:hover { border-color: #aaa; color: var(--text-primary); }
+  .chip.active-tone { background: var(--wci-red); color: white; border-color: var(--wci-red); }
+  .chip.active-filter { background: #e3f0fb; color: #1565c0; border-color: #90caf9; }
+
+  /* ── Main ── */
+  .main {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+  }
+
+  .main-header {
+    padding: 1.25rem 1.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .main-header h1 { font-size: 15px; font-weight: 500; }
+  .main-header p { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+
+  .prompt-area { padding: 1.25rem 1.75rem 0; }
+
+  .prompt-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 90px;
+    padding: 10px 13px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text-primary);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    resize: vertical;
+    line-height: 1.55;
+    transition: border-color 0.12s;
+  }
+  textarea:focus { outline: none; border-color: #aaa; }
+  textarea::placeholder { color: var(--text-muted); }
+
+  .quick-prompts {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .qp {
+    font-size: 12px;
+    padding: 5px 11px;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    background: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+  .qp:hover { border-color: #aaa; color: var(--text-primary); background: var(--surface-alt); }
+
+  .generate-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 11px;
+    margin-top: 12px;
+    background: var(--wci-red);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .generate-btn:hover { background: var(--wci-red-dark); }
+  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── Output ── */
+  .output-area {
+    flex: 1;
+    padding: 1.25rem 1.75rem 1.75rem;
+  }
+
+  .output-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    position: relative;
+    min-height: 220px;
+  }
+
+  .output-toolbar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .output-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .variants-row {
+    display: flex;
+    gap: 5px;
+    margin-top: 7px;
+  }
+  .variant-btn {
+    font-size: 12px;
+    padding: 3px 10px;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    cursor: pointer;
+    background: none;
+    color: var(--text-secondary);
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.12s;
+  }
+  .variant-btn.active {
+    background: white;
+    border-color: #bbb;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .toolbar-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.12s;
+  }
+  .icon-btn:hover { border-color: #aaa; color: var(--text-primary); }
+  .icon-btn svg { width: 13px; height: 13px; }
+
+  .divider { height: 1px; background: var(--border); margin: 4px 0 12px; }
+
+  .post-content {
+    font-size: 14px;
+    line-height: 1.78;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    min-height: 130px;
+  }
+  .post-content.empty {
+    color: var(--text-muted);
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+    font-size: 13px;
+  }
+
+  .char-count {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+  }
+  .char-count.warn { color: #e65100; }
+
+  .copy-toast {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #222;
+    color: white;
+    font-size: 12px;
+    padding: 6px 16px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .copy-toast.show { opacity: 1; }
+
+  /* ── Loading ── */
+  .loading-dots {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .loading-dots span {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: white;
+    animation: dot 1.2s infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes dot { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+
+  .output-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 160px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .output-loading .spinner {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--wci-red);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    background: #fff5f5;
+    border: 1px solid #fcc;
+    border-radius: var(--radius);
+    padding: 1rem;
+    font-size: 13px;
+    color: #900;
+    line-height: 1.6;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .workspace { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    header { padding: 1rem; }
+    .main-header, .prompt-area, .output-area { padding-left: 1rem; padding-right: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="wordmark">WALKERCOLE</div>
+    <div class="sub">International</div>
+  </div>
+  <div class="hdivider"></div>
+  <div class="tool-name">LinkedIn Content Studio</div>
+</header>
+
+<!-- API Key Banner -->
+<div id="apiKeyBanner">
+  <span id="keyStatusDot"></span>
+  <label for="apiKeyInput">Anthropic API Key</label>
+  <input type="password" id="apiKeyInput" placeholder="sk-ant-..." oninput="updateKeyStatus()" />
+  <span class="key-hint">Get yours at <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> — saved in this browser only</span>
+</div>
+
+<div class="workspace">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+
+    <div>
+      <div class="section-label">Post type</div>
+      <button class="post-type-btn active" data-type="thought_leadership" onclick="selectType(this)">
+        <span class="btn-icon">💡</span> Thought leadership
+      </button>
+      <button class="post-type-btn" data-type="candidate_outreach" onclick="selectType(this)">
+        <span class="btn-icon">🔍</span> Candidate outreach
+      </button>
+      <button class="post-type-btn" data-type="market_insight" onclick="selectType(this)">
+        <span class="btn-icon">📊</span> Market insight
+      </button>
+      <button class="post-type-btn" data-type="client_value" onclick="selectType(this)">
+        <span class="btn-icon">💼</span> Client-facing value
+      </button>
+      <button class="post-type-btn" data-type="open_role" onclick="selectType(this)">
+        <span class="btn-icon">📄</span> Open role spotlight
+      </button>
+    </div>
+
+    <div>
+      <div class="section-label">Tone</div>
+      <div class="chip-group">
+        <button class="chip active-tone" data-tone="sharp_credible" onclick="selectTone(this)">Sharp & credible</button>
+        <button class="chip" data-tone="direct_data" onclick="selectTone(this)">Data-led</button>
+        <button class="chip" data-tone="warm_expert" onclick="selectTone(this)">Warm expert</button>
+        <button class="chip" data-tone="provocative" onclick="selectTone(this)">Provocative</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Target hub</div>
+      <div class="chip-group">
+        <button class="chip active-filter" data-hub="Boston" onclick="toggleChip(this, 'hub')">Boston</button>
+        <button class="chip active-filter" data-hub="San Diego" onclick="toggleChip(this, 'hub')">San Diego</button>
+        <button class="chip active-filter" data-hub="Bay Area" onclick="toggleChip(this, 'hub')">Bay Area</button>
+        <button class="chip" data-hub="US-wide" onclick="toggleChip(this, 'hub')">US-wide</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Function focus</div>
+      <div class="chip-group">
+        <button class="chip active-filter" data-fn="Clinical" onclick="toggleChip(this, 'fn')">Clinical</button>
+        <button class="chip active-filter" data-fn="Regulatory" onclick="toggleChip(this, 'fn')">Regulatory</button>
+        <button class="chip active-filter" data-fn="Research" onclick="toggleChip(this, 'fn')">Research</button>
+        <button class="chip" data-fn="CMC" onclick="toggleChip(this, 'fn')">CMC</button>
+        <button class="chip" data-fn="Quality" onclick="toggleChip(this, 'fn')">Quality</button>
+        <button class="chip" data-fn="Biostatistics" onclick="toggleChip(this, 'fn')">Biostatistics</button>
+        <button class="chip" data-fn="Medical Affairs" onclick="toggleChip(this, 'fn')">Medical Affairs</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+
+    <div class="main-header">
+      <h1>Generate LinkedIn post</h1>
+      <p>US biotech talent content — Series A–C · Boston · San Diego · Bay Area</p>
+    </div>
+
+    <div class="prompt-area">
+      <span class="prompt-label">What's the post about?</span>
+      <textarea id="promptInput" placeholder="e.g. Why Series B oncology companies in Boston keep losing regulatory candidates at the offer stage…"></textarea>
+
+      <div class="quick-prompts">
+        <button class="qp" onclick="useQuickPrompt(this)" data-p="What founders get wrong when building their first clinical operations team at Series A">🔬 First clinical hire</button>
+        <button class="qp" onclick="useQuickPrompt(this)" data-p="The real reason great regulatory affairs candidates go cold during interview processes at small biotechs">⚗️ Reg candidate drop-off</button>
+        <button class="qp" onclick="useQuickPrompt(this)" data-p="Why the best CMC hires at Series B are almost never actively looking">💊 Passive CMC talent</button>
+        <button class="qp" onclick="useQuickPrompt(this)" data-p="What the best VP People hires at growth-stage biotechs actually look like — and why most JDs miss the mark">👥 VP People hiring</button>
+        <button class="qp" onclick="useQuickPrompt(this)" data-p="The hiring slowdown at Series B biotech in 2025 — what's really happening and what comes next">📉 2025 hiring trends</button>
+        <button class="qp" onclick="useQuickPrompt(this)" data-p="Why candidate experience matters more than ever when you're a pre-commercial biotech no one has heard of">🌟 Candidate experience</button>
+      </div>
+
+      <button class="generate-btn" id="genBtn" onclick="generate()">
+        ✦ Generate post
+      </button>
+    </div>
+
+    <div class="output-area">
+      <div class="output-card">
+        <div class="copy-toast" id="copyToast">Copied to clipboard ✓</div>
+
+        <div class="output-toolbar">
+          <div>
+            <div class="output-label">Generated post</div>
+            <div class="variants-row" id="variantsRow" style="display:none;">
+              <button class="variant-btn active" onclick="switchVariant(0, this)">Version A</button>
+              <button class="variant-btn" onclick="switchVariant(1, this)">Version B</button>
+            </div>
+          </div>
+          <div class="toolbar-actions">
+            <button class="icon-btn" onclick="regenerate()" title="Regenerate">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+              Regenerate
+            </button>
+            <button class="icon-btn" onclick="copyPost()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy
+            </button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="post-content empty" id="postContent">Your post will appear here</div>
+        <div class="char-count" id="charCount" style="display:none;"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let selectedType = 'thought_leadership';
+  let selectedTone = 'sharp_credible';
+  let selectedHubs = ['Boston', 'San Diego', 'Bay Area'];
+  let selectedFunctions = ['Clinical', 'Regulatory', 'Research'];
+  let variants = [];
+  let currentVariant = 0;
+  let isLoading = false;
+
+  function updateKeyStatus() {
+    const key = document.getElementById('apiKeyInput').value.trim();
+    const dot = document.getElementById('keyStatusDot');
+    dot.className = key.startsWith('sk-ant-') && key.length > 20 ? 'ok' : '';
+  }
+
+  function getApiKey() {
+    return document.getElementById('apiKeyInput').value.trim();
+  }
+
+  function selectType(btn) {
+    document.querySelectorAll('.post-type-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedType = btn.dataset.type;
+  }
+
+  function selectTone(btn) {
+    document.querySelectorAll('.chip[data-tone]').forEach(b => b.classList.remove('active-tone'));
+    btn.classList.add('active-tone');
+    selectedTone = btn.dataset.tone;
+  }
+
+  function toggleChip(btn, type) {
+    btn.classList.toggle('active-filter');
+    if (type === 'hub') {
+      const hub = btn.dataset.hub;
+      selectedHubs = btn.classList.contains('active-filter')
+        ? [...selectedHubs, hub]
+        : selectedHubs.filter(h => h !== hub);
+    } else {
+      const fn = btn.dataset.fn;
+      selectedFunctions = btn.classList.contains('active-filter')
+        ? [...selectedFunctions, fn]
+        : selectedFunctions.filter(f => f !== fn);
+    }
+  }
+
+  function useQuickPrompt(btn) {
+    document.getElementById('promptInput').value = btn.dataset.p;
+    document.getElementById('promptInput').focus();
+  }
+
+  const typeDescriptions = {
+    thought_leadership: 'a thought leadership post that builds credibility and sparks genuine engagement from hiring managers, talent leaders, and senior candidates at Series A–C biotechs',
+    candidate_outreach: 'a post that resonates with experienced, passive biotech candidates — people who are good at their jobs and not actively looking, but might engage if the content speaks directly to their world',
+    market_insight: 'a market intelligence post sharing a genuine trend, data point, or hiring pattern that would stop a VP of HR or Head of Talent at a Series A–C biotech mid-scroll',
+    client_value: 'a post that demonstrates the value a specialist biotech recruiter brings to growing companies — without sounding like a pitch',
+    open_role: 'a compelling open role spotlight that reads like genuine content, not a job ad — lead with the opportunity, the science, or the challenge, not the requirements'
+  };
+
+  const toneDescriptions = {
+    sharp_credible: 'sharp, credible, and direct — like a respected industry insider who knows the US biotech market deeply. No fluff. No filler.',
+    direct_data: 'data-led — lead with a striking number, stat, or concrete observation, then unpack what it actually means for biotech talent teams',
+    warm_expert: 'warm but authoritative — approachable and human while clearly knowledgeable about the US biotech talent landscape',
+    provocative: 'slightly contrarian — challenge a widely-held assumption about biotech hiring or talent strategy. Make people think, not just nod.'
+  };
+
+  function buildSystemPrompt() {
+    const hubs = selectedHubs.length ? selectedHubs.join(', ') : 'the US';
+    const fns = selectedFunctions.length ? selectedFunctions.join(', ') : 'clinical, regulatory, and research functions';
+
+    return `You are a LinkedIn content expert writing on behalf of Phil Rose, a specialist biotech recruiter at Walker Cole International based in Boston. Phil works exclusively in the US market, placing talent across ${fns} at Series A–C biotech and biopharma companies in ${hubs}.
+
+Walker Cole International: specialist life sciences recruiter, founded 2020, US office in Boston (since 2022), 25 people, 29 countries, 92% placement success rate. Services: Executive Search, Talent Solutions, Interim, Embedded, Market Mapping. Clients include Orchard Therapeutics, Cidara, QuellTx, CNX Therapeutics, Kenvue.
+
+Write ${typeDescriptions[selectedType]}.
+
+Tone: ${toneDescriptions[selectedTone]}
+
+Hard rules:
+- Write entirely from a US market perspective — US talent, US companies, US hiring dynamics only
+- First person throughout — never mention Walker Cole by name in the post
+- LinkedIn-native format: one strong opening line that earns the scroll, then developed content with generous line breaks
+- Max 1300 characters
+- No hashtag spam — max 3 targeted hashtags at the end if relevant, or none at all
+- Banned words and phrases: passionate, excited, thrilled, leverage, synergy, game-changer, rockstar, ninja, "I hope this finds you well", "I'm pleased to share"
+- Reference real US biotech context where it fits naturally: FDA milestones, IND/BLA timelines, Series A/B/C dynamics, specific hubs
+
+Return only the post text. No preamble, no explanation, no title.`;
+  }
+
+  async function callAPI(messages) {
+    const key = getApiKey();
+    if (!key) throw new Error('NO_KEY');
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 900,
+        system: buildSystemPrompt(),
+        messages: messages
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || 'API error ' + res.status);
+    }
+
+    const data = await res.json();
+    return data.content?.find(b => b.type === 'text')?.text || '';
+  }
+
+  async function generate() {
+    if (isLoading) return;
+
+    const prompt = document.getElementById('promptInput').value.trim();
+    if (!prompt) {
+      document.getElementById('promptInput').focus();
+      return;
+    }
+
+    const key = getApiKey();
+    if (!key || !key.startsWith('sk-ant-')) {
+      document.getElementById('apiKeyInput').focus();
+      document.getElementById('apiKeyInput').style.borderColor = '#e53935';
+      setTimeout(() => document.getElementById('apiKeyInput').style.borderColor = '', 2000);
+      return;
+    }
+
+    isLoading = true;
+    const btn = document.getElementById('genBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+
+    const postEl = document.getElementById('postContent');
+    postEl.className = 'post-content empty';
+    postEl.innerHTML = '<div class="output-loading"><div class="spinner"></div><span>Generating two versions…</span></div>';
+    document.getElementById('charCount').style.display = 'none';
+    document.getElementById('variantsRow').style.display = 'none';
+
+    try {
+      const textA = await callAPI([{ role: 'user', content: prompt }]);
+      const textB = await callAPI([
+        { role: 'user', content: prompt },
+        { role: 'assistant', content: textA },
+        { role: 'user', content: 'Now write a completely different version — different opening line, different angle, different structure. Same brief and rules.' }
+      ]);
+
+      variants = [textA, textB];
+      currentVariant = 0;
+      showVariant(0);
+      document.getElementById('variantsRow').style.display = 'flex';
+
+    } catch(e) {
+      postEl.className = 'post-content';
+      if (e.message === 'NO_KEY') {
+        postEl.innerHTML = '<div class="error-box">Please enter your Anthropic API key at the top of the page.</div>';
+      } else {
+        postEl.innerHTML = `<div class="error-box"><strong>Something went wrong:</strong> ${e.message}<br><br>Check your API key is correct and has credits available.</div>`;
+      }
+    }
+
+    isLoading = false;
+    btn.disabled = false;
+    btn.innerHTML = '✦ Generate post';
+  }
+
+  function showVariant(i) {
+    const el = document.getElementById('postContent');
+    const text = variants[i] || '';
+    el.className = 'post-content';
+    el.textContent = text;
+    const len = text.length;
+    const cc = document.getElementById('charCount');
+    cc.style.display = 'block';
+    cc.className = len > 1300 ? 'char-count warn' : 'char-count';
+    cc.textContent = len + ' characters' + (len > 1300 ? ' — slightly over LinkedIn sweet spot' : ' — good length');
+  }
+
+  function switchVariant(i, btn) {
+    document.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentVariant = i;
+    showVariant(i);
+  }
+
+  async function regenerate() {
+    if (!document.getElementById('promptInput').value.trim() || isLoading) return;
+    variants = [];
+    document.getElementById('variantsRow').style.display = 'none';
+    await generate();
+  }
+
+  function copyPost() {
+    const text = variants[currentVariant];
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const t = document.getElementById('copyToast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    });
+  }
+
+  // Save API key to localStorage for convenience
+  window.addEventListener('load', () => {
+    const saved = localStorage.getItem('wci_api_key');
+    if (saved) {
+      document.getElementById('apiKeyInput').value = saved;
+      updateKeyStatus();
+    }
+  });
+
+  document.getElementById('apiKeyInput').addEventListener('change', () => {
+    const key = document.getElementById('apiKeyInput').value.trim();
+    if (key) localStorage.setItem('wci_api_key', key);
+  });
+</script>
+</body>
+</html>

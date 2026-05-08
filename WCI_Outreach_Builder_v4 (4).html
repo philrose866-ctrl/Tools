@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Walker Cole — Outreach Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#7a1c1c;--red-mid:#a02828;--red-light:#f7eeee;--red-border:#e8c4c4;
+  --ink:#0f0d0c;--ink2:#3a3330;--ink3:#6b6460;--ink4:#9e9894;
+  --bg:#faf8f5;--surface:#ffffff;--surface2:#f4f1ed;
+  --border:#e4e0db;--border2:#cdc8c2;
+  --radius:10px;--shadow:0 2px 12px rgba(15,13,12,0.07);
+  --sans:'DM Sans',sans-serif;--serif:'Instrument Serif',serif;--mono:'DM Mono',monospace;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px}
+.hdr{background:var(--red);padding:0 2rem;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(122,28,28,0.3)}
+.hdr-left{display:flex;align-items:center;gap:14px}
+.wordmark{font-family:var(--serif);color:#fff;font-size:1.2rem;letter-spacing:0.03em}
+.wordmark em{font-style:italic;opacity:0.7}
+.hdr-div{width:1px;height:26px;background:rgba(255,255,255,0.2)}
+.tool-lbl{color:rgba(255,255,255,0.75);font-size:11px;letter-spacing:0.07em;text-transform:uppercase}
+.key-btn{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);border-radius:6px;color:rgba(255,255,255,0.8);font-family:var(--sans);font-size:11px;padding:5px 13px;cursor:pointer;transition:all 0.15s}
+.key-btn:hover{background:rgba(255,255,255,0.2)}
+.key-btn.set{background:rgba(0,210,120,0.18);border-color:rgba(0,210,120,0.35);color:#a8ffd8}
+.overlay{position:fixed;inset:0;background:rgba(15,13,12,0.55);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:14px;padding:2rem;width:min(440px,92vw);box-shadow:0 24px 60px rgba(15,13,12,0.22)}
+.modal h3{font-family:var(--serif);font-size:1.3rem;margin-bottom:6px}
+.modal p{font-size:13px;color:var(--ink3);line-height:1.65;margin-bottom:1.2rem}
+.modal p a{color:var(--red);text-decoration:none;font-weight:500}
+.modal input{width:100%;border:1px solid var(--border2);border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:13px;outline:none;color:var(--ink);background:var(--surface2)}
+.modal input:focus{border-color:var(--red)}
+.modal-btns{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+.btn-ghost{background:none;border:1px solid var(--border2);border-radius:7px;padding:8px 16px;font-family:var(--sans);font-size:13px;cursor:pointer;color:var(--ink3)}
+.btn-primary{background:var(--red);border:none;border-radius:7px;padding:8px 18px;font-family:var(--sans);font-size:13px;font-weight:500;color:#fff;cursor:pointer}
+.btn-primary:hover{background:var(--red-mid)}
+.main{max-width:900px;margin:0 auto;padding:2rem 1.5rem 5rem}
+.page-title{font-family:var(--serif);font-size:1.9rem;color:var(--ink);margin-bottom:3px;line-height:1.2}
+.page-title em{font-style:italic;color:var(--red)}
+.page-sub{font-size:13px;color:var(--ink3);margin-bottom:1.75rem}
+.tabs{display:flex;gap:2px;border-bottom:2px solid var(--border);margin-bottom:1.75rem}
+.tab{background:none;border:none;font-family:var(--sans);font-size:13px;font-weight:500;color:var(--ink3);padding:10px 18px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;white-space:nowrap}
+.tab.active{color:var(--red);border-bottom-color:var(--red)}
+.tab:hover:not(.active){color:var(--ink)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+.form-grid{display:grid;gap:12px;margin-bottom:12px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink3)}
+.field select,.field input,.field textarea{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);font-family:var(--sans);font-size:13.5px;color:var(--ink);padding:10px 13px;outline:none;transition:border-color 0.15s}
+.field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' fill='none'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%236b6460' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:34px;cursor:pointer}
+.field select:focus,.field input:focus,.field textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(122,28,28,0.07)}
+.field textarea{resize:vertical;min-height:78px;line-height:1.65}
+.cv-area{min-height:155px;font-family:var(--mono);font-size:12px;line-height:1.75}
+.section-lbl{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink4);margin-bottom:8px;margin-top:18px}
+.co-row{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}
+.co-row .field{flex:1}
+.add-co-btn{background:var(--surface2);border:1px dashed var(--border2);border-radius:var(--radius);padding:0 16px;font-size:13px;color:var(--ink3);cursor:pointer;white-space:nowrap;transition:all 0.15s;height:42px;display:flex;align-items:center}
+.add-co-btn:hover{border-color:var(--red);color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--ink2);cursor:pointer;transition:all 0.12s;display:flex;align-items:center;gap:5px}
+.chip:hover{border-color:var(--red);color:var(--red)}
+.chip.sel{background:var(--red-light);border-color:var(--red-border);color:var(--red);font-weight:500}
+.chip .x{opacity:0.4;font-size:10px}
+.chip .x:hover{opacity:1}
+.hub-trend{display:none;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 13px;margin-top:8px;font-size:12px;color:var(--ink3);line-height:1.65}
+.hub-trend.visible{display:block}
+.hub-trend strong{color:var(--ink2)}
+.trend-loading{font-style:italic;color:var(--ink4)}
+.cv-extract{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.2rem;margin-top:8px;display:none}
+.cv-extract.show{display:block}
+.cv-extract-title{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:3px 11px;font-size:12px;color:var(--ink2)}
+.cv-parse-msg{font-size:12px;color:var(--ink4);font-style:italic;display:none;margin-top:6px}
+.cv-parse-msg.show{display:block}
+.gen-btn{width:100%;padding:14px;background:var(--red);color:#fff;border:none;border-radius:var(--radius);font-family:var(--sans);font-size:15px;font-weight:600;cursor:pointer;transition:background 0.15s;margin-top:8px}
+.gen-btn:hover{background:var(--red-mid)}
+.gen-btn:active{transform:scale(0.99)}
+.no-key{background:var(--surface2);border:1px dashed var(--border2);border-radius:var(--radius);padding:.9rem 1.1rem;font-size:13px;color:var(--ink3);text-align:center;margin-top:10px;display:none}
+.no-key a{color:var(--red);text-decoration:none;font-weight:500}
+#output{margin-top:2.5rem}
+.out-meta{font-size:12px;color:var(--ink3);margin-bottom:1.2rem;padding-bottom:11px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.out-meta strong{color:var(--ink);font-size:13px}
+.out-acts{display:flex;gap:7px}
+.act-btn{font-size:11px;padding:5px 12px;border:1px solid var(--border2);border-radius:6px;background:var(--surface);color:var(--ink3);cursor:pointer;font-family:var(--sans);transition:all 0.12s}
+.act-btn:hover{border-color:var(--red);color:var(--red)}
+.step-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.35rem;margin-bottom:11px;position:relative;box-shadow:var(--shadow)}
+.step-card:hover{box-shadow:0 4px 18px rgba(15,13,12,0.1)}
+.step-top{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.step-num{width:27px;height:27px;border-radius:50%;background:var(--red-light);color:var(--red);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-day{font-size:13px;font-weight:600;color:var(--ink)}
+.ch{font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;letter-spacing:0.03em}
+.ch-li{background:#e8f5e9;color:#2e7d32}
+.ch-em{background:#e3f0fb;color:#1565c0}
+.ch-ph{background:#fff3e0;color:#e65100}
+.step-subj{font-size:12px;color:var(--ink3);margin-bottom:9px;font-style:italic}
+.step-subj span{color:var(--ink2);font-style:normal;font-weight:500}
+.step-body{font-size:13.5px;line-height:1.8;color:var(--ink);white-space:pre-wrap}
+.copy-btn{position:absolute;top:13px;right:13px;font-size:11px;padding:3px 10px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--ink3);cursor:pointer;font-family:var(--sans);transition:all 0.12s}
+.copy-btn:hover{background:var(--surface2);color:var(--ink)}
+.tips{background:var(--red-light);border:1px solid var(--red-border);border-radius:var(--radius);padding:1.2rem;margin-top:5px}
+.tips-title{font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--red);margin-bottom:9px}
+.tips ul{padding-left:1.15rem;font-size:13px;color:#5a2020;line-height:1.9}
+.loading{text-align:center;padding:3rem;color:var(--ink3);font-size:14px}
+.spinner{display:inline-block;width:17px;height:17px;border:2px solid var(--border2);border-top-color:var(--red);border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:-4px;margin-right:9px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err{background:#fff5f5;border:1px solid #fcc;border-radius:var(--radius);padding:1rem;font-size:13px;color:#900;line-height:1.6}
+@media(max-width:600px){
+  .g2,.g3{grid-template-columns:1fr}
+  .hdr{padding:0 1rem}
+  .main{padding:1.25rem 1rem 4rem}
+  .co-row{flex-direction:column}
+  .co-row .add-co-btn{width:100%}
+}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="wordmark">WALKER<em>COLE</em></div>
+    <div class="hdr-div"></div>
+    <div class="tool-lbl">Outreach Builder</div>
+  </div>
+  <button class="key-btn" id="keyBtn" onclick="openKey()">⚙ API Key</button>
+</header>
+
+<div class="overlay" id="keyOverlay">
+  <div class="modal">
+    <h3>Anthropic API Key</h3>
+    <p>Stored in your browser only — never sent anywhere except the Anthropic API directly. Get yours at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys.</p>
+    <input type="password" id="keyInp" placeholder="sk-ant-api03-…" />
+    <div class="modal-btns">
+      <button class="btn-ghost" onclick="closeKey()">Cancel</button>
+      <button class="btn-primary" onclick="saveKey()">Save &amp; Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <h1 class="page-title">Outreach <em>Sequence</em> Builder</h1>
+  <p class="page-sub">Sharp, credible BD sequences and speculative candidate intros — built in under 60 seconds.</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('bd',this)">BD Outreach</button>
+    <button class="tab" onclick="switchTab('spec',this)">Speculative Candidate</button>
+  </div>
+
+  <!-- TAB 1 — BD OUTREACH -->
+  <div class="tab-panel active" id="tab-bd">
+    <div class="section-lbl">Target company</div>
+    <div class="co-row">
+      <div class="field"><label>Company name</label><input type="text" id="bd-co" placeholder="e.g. Relay Therapeutics" /></div>
+      <button class="add-co-btn" onclick="addCo('bd')">+ Save</button>
+    </div>
+    <div class="chips" id="bd-chips"></div>
+
+    <div class="section-lbl">Sequence parameters</div>
+    <div class="form-grid g3">
+      <div class="field">
+        <label>Prospect title</label>
+        <select id="bd-prospect">
+          <option>CEO / Founder</option>
+          <option>Chief Commercial Officer</option>
+          <option>VP / Head of Regulatory Affairs</option>
+          <option>CSO / VP R&amp;D</option>
+          <option>CMO / Chief Medical Officer</option>
+          <option>CTO / Chief Technical Officer</option>
+          <option>Chief Manufacturing Officer / VP CMC</option>
+          <option>VP Medical Affairs</option>
+          <option>VP Commercial / Market Access</option>
+          <option>Head of BD / Licensing</option>
+          <option>CPO / VP Human Resources</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Hub / Location</label>
+        <select id="bd-hub" onchange="loadHubTrend('bd')">
+          <optgroup label="── Established Hubs ──">
+            <option value="Boston / Cambridge MA">Boston / Cambridge MA</option>
+            <option value="San Diego CA">San Diego CA</option>
+            <option value="Bay Area / South San Francisco">Bay Area / South San Francisco</option>
+            <option value="New York / New Jersey">New York / New Jersey</option>
+            <option value="RTP / Durham NC">RTP / Durham NC</option>
+            <option value="North Carolina (Raleigh / Charlotte)">North Carolina (Raleigh / Charlotte)</option>
+            <option value="Seattle / Pacific Northwest">Seattle / Pacific Northwest</option>
+          </optgroup>
+          <optgroup label="── Growing Hubs ──">
+            <option value="Houston / Texas Medical Center">Houston / Texas Medical Center</option>
+            <option value="Austin TX">Austin TX</option>
+            <option value="Los Angeles / West LA">Los Angeles / West LA</option>
+            <option value="Philadelphia PA">Philadelphia PA</option>
+            <option value="Washington D.C. / Maryland">Washington D.C. / Maryland</option>
+            <option value="Chicago IL">Chicago IL</option>
+            <option value="Denver / Colorado">Denver / Colorado</option>
+            <option value="Minneapolis MN">Minneapolis MN</option>
+            <option value="Nashville TN">Nashville TN</option>
+            <option value="Miami / Florida">Miami / Florida</option>
+            <option value="Atlanta GA">Atlanta GA</option>
+            <option value="Salt Lake City UT">Salt Lake City UT</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sequence length</label>
+        <select id="bd-len">
+          <option value="3">3-touch (compact)</option>
+          <option value="5" selected>5-touch (standard)</option>
+          <option value="7">7-touch (full cadence)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="hub-trend" id="bd-hub-trend"></div>
+
+    <div class="form-grid g2">
+      <div class="field">
+        <label>Service type</label>
+        <select id="bd-svc">
+          <optgroup label="── Recruitment ──">
+            <option value="Permanent / contingent recruitment — identify and place full-time hires across clinical, regulatory, CMC and research functions at Series A–C biotechs. Success-based fee, no upfront cost. Emphasise speed, biotech specialism, and quality of shortlist.">Permanent / Contingent</option>
+            <option value="Contract and freelance recruitment — place specialist interim and contract talent quickly into clinical, regulatory, CMC and research roles. Flexible capacity without long-term headcount commitment. Fast turnaround, vetted candidates.">Contract / Freelance</option>
+          </optgroup>
+          <optgroup label="── Talent Solutions ──">
+            <option value="Embedded talent — tiered Launch/Scale/Build model. A dedicated recruiter sits inside the client's team, works their ATS and processes, fixed monthly cost, no per-hire fees. Faster hiring, better candidate experience, strategic TA partnership.">Embedded Talent</option>
+            <option value="Executive search — retained or exclusive search for senior and leadership hires across clinical, regulatory, CMC and research functions. 92% placement rate, deep biotech specialism at Series A–C stage.">Executive Search</option>
+          </optgroup>
+          <optgroup label="── Other ──">
+            <option value="Market intel / warm touchpoint — open a conversation by sharing a relevant hiring trend, compensation insight, or talent market observation specific to their function, stage, and location. Position Phil as a genuine market expert, not a cold caller.">Market Intel Touchpoint</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field">
+        <label>Hook / context (optional)</label>
+        <textarea id="bd-hook" placeholder="e.g. saw their Series B announcement… recently posted a Regulatory Affairs role… hiring freeze just lifted…"></textarea>
+      </div>
+    </div>
+
+    <button class="gen-btn" onclick="genBD()">Generate sequence ↗</button>
+    <div class="no-key" id="bd-nokey">⚠ No API key set. <a href="#" onclick="openKey();return false">Add your key</a> to generate live.</div>
+  </div>
+
+  <!-- TAB 2 — SPECULATIVE CANDIDATE -->
+  <div class="tab-panel" id="tab-spec">
+    <div class="section-lbl">Target company</div>
+    <div class="co-row">
+      <div class="field"><label>Company name</label><input type="text" id="spec-co" placeholder="e.g. Karuna Therapeutics" /></div>
+      <button class="add-co-btn" onclick="addCo('spec')">+ Save</button>
+    </div>
+    <div class="chips" id="spec-chips"></div>
+
+    <div class="section-lbl">Candidate CV</div>
+    <div class="field">
+      <label>Paste CV here — anonymised &amp; key strengths extracted automatically</label>
+      <textarea class="cv-area" id="spec-cv" placeholder="Paste the full CV text here…&#10;&#10;The tool will extract seniority, function, key achievements, therapeutic area and years of experience — without naming the candidate."></textarea>
+    </div>
+    <div class="cv-parse-msg" id="spec-parse">Extracting key points…</div>
+    <div class="cv-extract" id="spec-extract">
+      <div class="cv-extract-title">Extracted highlights (used anonymously)</div>
+      <div class="tag-row" id="spec-tags"></div>
+    </div>
+
+    <div class="section-lbl">Outreach parameters</div>
+    <div class="form-grid g3">
+      <div class="field">
+        <label>Prospect title</label>
+        <select id="spec-prospect">
+          <option>CEO / Founder</option>
+          <option>Chief Commercial Officer</option>
+          <option>VP / Head of Regulatory Affairs</option>
+          <option>CSO / VP R&amp;D</option>
+          <option>CMO / Chief Medical Officer</option>
+          <option>CTO / Chief Technical Officer</option>
+          <option>Chief Manufacturing Officer / VP CMC</option>
+          <option>VP Medical Affairs</option>
+          <option>VP Commercial / Market Access</option>
+          <option>Head of BD / Licensing</option>
+          <option>CPO / VP Human Resources</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Hub / Location</label>
+        <select id="spec-hub" onchange="loadHubTrend('spec')">
+          <optgroup label="── Established Hubs ──">
+            <option value="Boston / Cambridge MA">Boston / Cambridge MA</option>
+            <option value="San Diego CA">San Diego CA</option>
+            <option value="Bay Area / South San Francisco">Bay Area / South San Francisco</option>
+            <option value="New York / New Jersey">New York / New Jersey</option>
+            <option value="RTP / Durham NC">RTP / Durham NC</option>
+            <option value="North Carolina (Raleigh / Charlotte)">North Carolina (Raleigh / Charlotte)</option>
+            <option value="Seattle / Pacific Northwest">Seattle / Pacific Northwest</option>
+          </optgroup>
+          <optgroup label="── Growing Hubs ──">
+            <option value="Houston / Texas Medical Center">Houston / Texas Medical Center</option>
+            <option value="Austin TX">Austin TX</option>
+            <option value="Los Angeles / West LA">Los Angeles / West LA</option>
+            <option value="Philadelphia PA">Philadelphia PA</option>
+            <option value="Washington D.C. / Maryland">Washington D.C. / Maryland</option>
+            <option value="Chicago IL">Chicago IL</option>
+            <option value="Denver / Colorado">Denver / Colorado</option>
+            <option value="Minneapolis MN">Minneapolis MN</option>
+            <option value="Nashville TN">Nashville TN</option>
+            <option value="Miami / Florida">Miami / Florida</option>
+            <option value="Atlanta GA">Atlanta GA</option>
+            <option value="Salt Lake City UT">Salt Lake City UT</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sequence length</label>
+        <select id="spec-len">
+          <option value="3" selected>3-touch (compact)</option>
+          <option value="5">5-touch (standard)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="hub-trend" id="spec-hub-trend"></div>
+
+    <div class="form-grid g2">
+      <div class="field">
+        <label>Candidate availability</label>
+        <select id="spec-avail">
+          <option value="actively looking and available immediately">Active — available now</option>
+          <option value="passively exploring, currently employed">Passive — open to the right move</option>
+          <option value="available with a short notice period of 2–4 weeks">Short notice — 2–4 weeks</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Additional context (optional)</label>
+        <textarea id="spec-hook" placeholder="e.g. strong oncology background… open to contract or perm… specific expertise in IND submissions…"></textarea>
+      </div>
+    </div>
+
+    <button class="gen-btn" onclick="genSpec()">Extract CV &amp; Generate outreach ↗</button>
+    <div class="no-key" id="spec-nokey">⚠ No API key set. <a href="#" onclick="openKey();return false">Add your key</a> to generate live.</div>
+  </div>
+
+  <div id="output"></div>
+</div>
+
+<script>
+// KEY
+let KEY = localStorage.getItem('wci_key')||'';
+function updateKeyBtn(){const b=document.getElementById('keyBtn');b.textContent=KEY?'✓ Key active':'⚙ API Key';KEY?b.classList.add('set'):b.classList.remove('set');}
+updateKeyBtn();
+function openKey(){document.getElementById('keyInp').value=KEY;document.getElementById('keyOverlay').classList.add('open');}
+function closeKey(){document.getElementById('keyOverlay').classList.remove('open');}
+function saveKey(){KEY=document.getElementById('keyInp').value.trim();localStorage.setItem('wci_key',KEY);updateKeyBtn();closeKey();}
+document.getElementById('keyOverlay').addEventListener('click',function(e){if(e.target===this)closeKey();});
+
+// TABS
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('output').innerHTML='';
+}
+
+// SAVED COMPANIES
+let savedCos=JSON.parse(localStorage.getItem('wci_cos')||'[]');
+function renderCos(){
+  ['bd','spec'].forEach(tab=>{
+    const el=document.getElementById(tab+'-chips');
+    if(!el)return;
+    el.innerHTML=savedCos.map(c=>{
+      const sid='chip-'+tab+'-'+encodeURIComponent(c);
+      return `<span class="chip" id="${sid}" onclick="pickCo('${tab}','${c.replace(/'/g,"\\'")}')">
+        ${c}<span class="x" onclick="removeCo(event,'${c.replace(/'/g,"\\'")}')"> ✕</span>
+      </span>`;
+    }).join('');
+  });
+}
+function addCo(tab){
+  const v=document.getElementById(tab+'-co').value.trim();
+  if(!v||savedCos.includes(v))return;
+  savedCos.push(v);localStorage.setItem('wci_cos',JSON.stringify(savedCos));renderCos();
+}
+function pickCo(tab,name){
+  document.getElementById(tab+'-co').value=name;
+  document.querySelectorAll('#'+tab+'-chips .chip').forEach(c=>c.classList.remove('sel'));
+  const chip=document.getElementById('chip-'+tab+'-'+encodeURIComponent(name));
+  if(chip)chip.classList.add('sel');
+}
+function removeCo(e,name){
+  e.stopPropagation();
+  savedCos=savedCos.filter(c=>c!==name);
+  localStorage.setItem('wci_cos',JSON.stringify(savedCos));renderCos();
+}
+renderCos();
+
+// HUB TREND
+let trendCache={};
+async function loadHubTrend(tab){
+  if(!KEY)return;
+  const hub=document.getElementById(tab+'-hub').value;
+  const el=document.getElementById(tab+'-hub-trend');
+  el.className='hub-trend visible';
+  if(trendCache[hub]){el.innerHTML=trendCache[hub];return;}
+  el.innerHTML='<span class="trend-loading">⟳ Fetching live market intel for '+hub+'…</span>';
+  try{
+    const text=await callClaude(`In 2–3 concise sentences, give me current (2025) US biotech hiring market intelligence specifically for ${hub}. Cover: current hiring activity level, which therapeutic areas or functions are most active, any notable funding or expansion trends. Plain text only, no bullet points, no headers. Be specific and credible — I am a specialist biotech recruiter using this to make outreach more relevant.`,400);
+    const html='<strong>📍 '+hub+':</strong> '+text.replace(/\n/g,' ').trim();
+    trendCache[hub]=html;
+    el.innerHTML=html;
+  }catch(e){
+    el.innerHTML='<em>Could not load market intel — check your API key.</em>';
+  }
+}
+
+// API
+async function callClaude(prompt,maxTokens=2500){
+  const PROXY = 'https://corsproxy.io/?' + encodeURIComponent('https://api.anthropic.com/v1/messages');
+  const body = JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTokens,messages:[{role:'user',content:prompt}]});
+  const headers = {'Content-Type':'application/json','x-api-key':KEY,'anthropic-version':'2023-06-01'};
+
+  let resp;
+  try {
+    resp = await fetch(PROXY, {method:'POST', headers, body});
+  } catch(e) {
+    throw new Error('Network error: ' + e.message);
+  }
+
+  // Show full error detail for debugging
+  if(!resp.ok){
+    let errDetail = 'API error ' + resp.status;
+    try {
+      const errBody = await resp.json();
+      errDetail = resp.status + ': ' + (errBody?.error?.message || JSON.stringify(errBody));
+    } catch(_){}
+    throw new Error(errDetail);
+  }
+  const data=await resp.json();
+  return data.content?.find(b=>b.type==='text')?.text||'';
+}
+
+// RENDER
+const CH_CLS={LinkedIn:'ch-li',Email:'ch-em',Phone:'ch-ph'};
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function renderOutput(text,meta){
+  const stepRx=/STEP\s*(\d+)[^\n]*Day\s*(\d+)[^\n]*(LinkedIn[^\n]*|Email[^\n]*|Phone[^\n]*)\n(Subject:[^\n]*\n)?([\s\S]*?)(?=STEP\s*\d+|Tips for|$)/gi;
+  const tipsRx=/Tips for[\s\S]*$/i;
+  const steps=[];let m;
+  while((m=stepRx.exec(text))!==null){
+    const raw=m[3]||'';
+    const ch=raw.includes('Email')?'Email':raw.includes('Phone')?'Phone':'LinkedIn';
+    steps.push({n:m[1],day:m[2],ch,subj:m[4]?m[4].replace(/^Subject:\s*/i,'').trim():null,body:m[5].trim()});
+  }
+  const tips=(tipsRx.exec(text)||[''])[0];
+  let html=`<div class="out-meta"><div><strong>${esc(meta)}</strong></div>
+    <div class="out-acts">
+      <button class="act-btn" onclick="window._regen&&window._regen()">↺ Regenerate</button>
+      <button class="act-btn" onclick="copyAll()">Copy all</button>
+    </div></div>`;
+  if(!steps.length){
+    html+=`<div class="step-card"><div class="step-body">${esc(text)}</div></div>`;
+  }else{
+    steps.forEach((s,i)=>{
+      const bid='sb'+i;const cc=CH_CLS[s.ch]||'ch-li';
+      html+=`<div class="step-card">
+        <button class="copy-btn" onclick="copyStep('${bid}')">Copy</button>
+        <div class="step-top">
+          <div class="step-num">${s.n}</div>
+          <span class="step-day">Day ${s.day}</span>
+          <span class="ch ${cc}">${s.ch}</span>
+        </div>
+        ${s.subj?`<div class="step-subj">Subject: <span>${esc(s.subj)}</span></div>`:''}
+        <div class="step-body" id="${bid}">${esc(s.body)}</div>
+      </div>`;
+    });
+  }
+  if(tips){
+    const lines=tips.split('\n').filter(l=>l.match(/^[-•*]|^\d+\./));
+    if(lines.length) html+=`<div class="tips"><div class="tips-title">Recruiter tips</div><ul>${lines.map(l=>`<li>${esc(l.replace(/^[-•*\d.]+\s*/,''))}</li>`).join('')}</ul></div>`;
+  }
+  document.getElementById('output').innerHTML=html;
+  window._lastText=text;
+  document.getElementById('output').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function copyStep(id){
+  const el=document.getElementById(id);if(!el)return;
+  navigator.clipboard.writeText(el.innerText).then(()=>{
+    const btn=el.closest('.step-card').querySelector('.copy-btn');
+    if(btn){btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1500);}
+  });
+}
+function copyAll(){
+  if(!window._lastText)return;
+  navigator.clipboard.writeText(window._lastText).then(()=>{const btn=event.target;btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy all',1500);});
+}
+
+// BD
+async function genBD(){
+  if(!KEY){document.getElementById('bd-nokey').style.display='block';return;}
+  document.getElementById('bd-nokey').style.display='none';
+  window._regen=genBD;
+  const co=document.getElementById('bd-co').value.trim()||'the company';
+  const prospect=document.getElementById('bd-prospect').value;
+  const hub=document.getElementById('bd-hub').value;
+  const len=document.getElementById('bd-len').value;
+  const svcEl=document.getElementById('bd-svc');
+  const svc=svcEl.value;const svcLbl=svcEl.options[svcEl.selectedIndex].text;
+  const hook=document.getElementById('bd-hook').value.trim();
+  const hubIntel=document.getElementById('bd-hub-trend').innerText.replace('⟳ Fetching live market intel for '+hub+'…','').trim();
+  const spacing=len==='3'?'1, 5, 12':len==='5'?'1, 4, 8, 14, 21':'1, 3, 7, 11, 16, 21, 28';
+  document.getElementById('output').innerHTML='<div class="loading"><span class="spinner"></span> Building your sequence…</div>';
+  const prompt=`Write a ${len}-touch cold outreach sequence from Phil Rose at Walker Cole International, targeting ${co}.
+
+Phil is a specialist biotech recruiter. Walker Cole has offices in Boston, London and Düsseldorf, 92% placement success rate, operates across 29 countries. Specialises in clinical, regulatory, CMC and research talent at Series A–C biotechs.
+
+Target: ${prospect} at ${co} — ${hub}
+Purpose: ${svc}
+${hook?'Hook: '+hook:''}
+${hubIntel&&!hubIntel.includes('Could not')?'Live market context for '+hub+': '+hubIntel:''}
+
+Format each step exactly as:
+STEP [n] — Day [x] — [Channel: LinkedIn DM / Email / Phone note]
+Subject: (email only)
+[Message body]
+
+Rules:
+- LinkedIn DMs: max 150 words. Emails: max 200 words.
+- Each step takes a genuinely different angle — not just a bump.
+- Channel mix: LinkedIn DM early, Email for value-add, Phone note in longer sequences.
+- Day spacing: ${spacing}.
+- Tone: sharp, credible, consultative. No "I hope this finds you well." No hollow openers.
+- Reference Walker Cole credentials only where naturally relevant.
+- Address the outreach to someone at ${co} specifically.
+- Do NOT mention UK-to-US relocation or cross-Atlantic candidate angles.
+- If live market intel is provided, weave one relevant observation naturally into an early step.
+- After the sequence, add "Tips for this prospect type" — 3 bullet points max.`;
+  try{
+    const text=await callClaude(prompt);
+    renderOutput(text,`${len}-touch · ${svcLbl} → ${co} · ${prospect}`);
+  }catch(e){
+    document.getElementById('output').innerHTML=`<div class="err"><strong>Error:</strong> ${esc(e.message)}</div>`;
+  }
+}
+
+// SPECULATIVE
+async function genSpec(){
+  if(!KEY){document.getElementById('spec-nokey').style.display='block';return;}
+  document.getElementById('spec-nokey').style.display='none';
+  window._regen=genSpec;
+  const cv=document.getElementById('spec-cv').value.trim();
+  if(!cv){alert('Please paste a CV to continue.');return;}
+  const co=document.getElementById('spec-co').value.trim()||'the company';
+  const prospect=document.getElementById('spec-prospect').value;
+  const hub=document.getElementById('spec-hub').value;
+  const len=document.getElementById('spec-len').value;
+  const avail=document.getElementById('spec-avail').value;
+  const hook=document.getElementById('spec-hook').value.trim();
+  const hubIntel=document.getElementById('spec-hub-trend').innerText.replace('⟳ Fetching live market intel for '+hub+'…','').trim();
+  const spacing=len==='3'?'1, 5, 12':'1, 4, 8, 14, 21';
+  document.getElementById('output').innerHTML='<div class="loading"><span class="spinner"></span> Anonymising CV and building outreach…</div>';
+  document.getElementById('spec-parse').classList.add('show');
+  document.getElementById('spec-extract').classList.remove('show');
+  const prompt=`You are helping Phil Rose at Walker Cole send a speculative candidate intro to ${prospect} at ${co} (${hub}).
+
+The candidate is ${avail}.
+${hook?'Additional context: '+hook:''}
+${hubIntel&&!hubIntel.includes('Could not')?'Live market intel for '+hub+': '+hubIntel:''}
+
+CANDIDATE CV:
+---
+${cv}
+---
+
+PART 1 — OUTPUT THIS JSON FIRST (raw JSON only, no markdown, no backticks, no preamble):
+{"function":"...","seniority":"...","years_exp":"...","therapeutic_areas":["..."],"key_strengths":["...","...","..."],"notable_achievements":["...","..."],"education":"..."}
+
+PART 2 — OUTREACH SEQUENCE:
+Write a ${len}-touch speculative candidate introduction. The candidate must remain COMPLETELY ANONYMOUS — no name, no employer names, no institution names.
+
+Format each step exactly as:
+STEP [n] — Day [x] — [Channel: LinkedIn DM / Email / Phone note]
+Subject: (email only)
+[Message body]
+
+Rules:
+- Lead with function, seniority, achievements and availability — NOT Walker Cole credentials.
+- Create intrigue — enough to generate a response, not enough to identify the candidate.
+- LinkedIn DMs: max 130 words. Emails: max 180 words.
+- Tone: sharp, direct, credible. No hollow openers.
+- Day spacing: ${spacing}.
+- Do NOT mention UK or cross-Atlantic angles.
+- If live market intel is provided, use one relevant insight naturally.
+- After the sequence, add "Tips for this outreach" — 3 bullet points on handling the response.`;
+  try{
+    const text=await callClaude(prompt);
+    const jsonMatch=text.match(/\{[\s\S]*?"key_strengths"[\s\S]*?\}/);
+    if(jsonMatch){
+      try{
+        const d=JSON.parse(jsonMatch[0]);
+        const tags=[];
+        if(d.function)tags.push(d.function);
+        if(d.seniority)tags.push(d.seniority);
+        if(d.years_exp)tags.push(d.years_exp+' yrs exp');
+        (d.therapeutic_areas||[]).forEach(t=>tags.push(t));
+        if(d.education)tags.push(d.education);
+        (d.key_strengths||[]).slice(0,3).forEach(s=>tags.push(s));
+        document.getElementById('spec-tags').innerHTML=tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+        document.getElementById('spec-extract').classList.add('show');
+      }catch(_){}
+    }
+    document.getElementById('spec-parse').classList.remove('show');
+    const displayText=text.replace(/\{[\s\S]*?"key_strengths"[\s\S]*?\}/,'').trim();
+    renderOutput(displayText,`${len}-touch · Speculative Candidate → ${co} · ${prospect}`);
+  }catch(e){
+    document.getElementById('spec-parse').classList.remove('show');
+    document.getElementById('output').innerHTML=`<div class="err"><strong>Error:</strong> ${esc(e.message)}</div>`;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>US Biotech Compensation Benchmarker — Walker Cole</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0e1a; --surface: #111827; --surface2: #1a2233;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
+  --accent: #00e5a0; --accent2: #4f8cff; --accent3: #ffb347;
+  --text: #f0f4ff; --muted: #8a9bc0; --dim: #3d4f6e;
+  --mono: 'DM Mono', monospace; --sans: 'Sora', sans-serif;
+}
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; min-height: 100vh; }
+.page-header { background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border2); padding: 16px 2rem; display: flex; align-items: center; justify-content: space-between; }
+.logo { font-size: 15px; font-weight: 600; letter-spacing: 0.04em; color: var(--text); }
+.logo span { color: var(--accent); }
+.tagline { font-size: 11px; color: var(--muted); }
+.wrap { max-width: 820px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+.header { margin-bottom: 2rem; }
+.header-eyebrow { font-size: 10px; font-weight: 500; letter-spacing: 0.15em; color: var(--accent); text-transform: uppercase; margin-bottom: 6px; }
+.header-title { font-size: 28px; font-weight: 600; line-height: 1.2; margin-bottom: 6px; }
+.header-sub { font-size: 13px; color: var(--muted); }
+.controls-row { display: grid; gap: 12px; margin-bottom: 14px; }
+.controls-3 { grid-template-columns: 1fr 1fr 1fr; }
+.controls-2 { grid-template-columns: 1fr 1fr; }
+.field label { display: block; font-size: 10px; font-weight: 500; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+.field select {
+  width: 100%; background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 8px; color: var(--text); font-family: var(--sans); font-size: 13px;
+  padding: 11px 14px; appearance: none; cursor: pointer; outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a9bc0' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; transition: border-color 0.15s;
+}
+.field select:hover { border-color: var(--accent); }
+.field select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,229,160,0.12); }
+.subrole-row { display: none; margin-bottom: 14px; }
+.subrole-row.visible { display: block; }
+.subrole-hint { font-size: 11px; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.subrole-hint::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink:0; }
+.calc-btn { width: 100%; background: var(--accent); border: none; border-radius: 8px; color: #0a0e1a; font-family: var(--sans); font-size: 14px; font-weight: 600; padding: 12px 20px; cursor: pointer; transition: background 0.15s; }
+.calc-btn:hover { background: #00c98c; }
+.results { display: none; }
+.results.visible { display: block; }
+.result-header { background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 10px 16px; margin-bottom: 1.5rem; font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.result-header strong { color: var(--accent); font-weight: 500; }
+.comp-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+.comp-card { background: var(--surface); border: 1px solid var(--border2); border-radius: 12px; padding: 1.2rem 1.3rem; position: relative; overflow: hidden; }
+.comp-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+.comp-card.base::before { background: var(--accent2); }
+.comp-card.bonus::before { background: var(--accent3); }
+.comp-card.equity::before { background: var(--accent); }
+.comp-label { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.comp-range { font-family: var(--mono); font-size: 17px; font-weight: 500; color: var(--text); line-height: 1.3; margin-bottom: 5px; }
+.comp-mid { font-size: 11px; color: var(--muted); }
+.comp-mid span { color: var(--text); font-family: var(--mono); }
+.section-card { background: var(--surface); border: 1px solid var(--border2); border-radius: 12px; padding: 1.3rem; margin-bottom: 1.5rem; }
+.section-title { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
+.bar-row { margin-bottom: 14px; }
+.bar-row:last-child { margin-bottom: 0; }
+.bar-meta { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.bar-name { font-size: 12px; color: var(--text); }
+.bar-val { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.bar-track { background: var(--surface2); border-radius: 4px; height: 6px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; transition: width 0.7s cubic-bezier(0.16,1,0.3,1); }
+.eq-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; }
+.eq-head { font-size: 10px; color: var(--dim); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; padding: 0 0 8px; border-bottom: 1px solid var(--border); }
+.eq-cell { font-size: 12px; font-family: var(--mono); color: var(--muted); padding: 8px 0; border-bottom: 1px solid var(--border); }
+.eq-cell.name { font-family: var(--sans); color: var(--text); font-size: 12px; }
+.insight-item { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
+.insight-item:last-child { margin-bottom: 0; }
+.insight-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; background: var(--accent2); }
+.insight-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.insight-text strong { color: var(--text); font-weight: 500; }
+.talking-pts-card { background: linear-gradient(135deg, rgba(0,229,160,0.04), rgba(79,140,255,0.04)); border: 1px solid rgba(0,229,160,0.18); border-radius: 12px; padding: 1.3rem; margin-bottom: 1.5rem; }
+.tp-title { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; }
+.tp-item { font-size: 13px; color: var(--muted); margin-bottom: 9px; padding-left: 14px; position: relative; line-height: 1.6; }
+.tp-item:last-child { margin-bottom: 0; }
+.tp-item::before { content: '—'; position: absolute; left: 0; color: var(--dim); }
+.tp-item strong { color: var(--text); font-weight: 500; }
+.empty-state { text-align: center; padding: 4rem 1rem; color: var(--muted); }
+.empty-icon { font-size: 40px; margin-bottom: 14px; opacity: 0.25; }
+.empty-text { font-size: 14px; line-height: 1.6; }
+.cta-row { display: flex; gap: 10px; margin-top: 1.5rem; flex-wrap: wrap; }
+.cta-btn { background: none; border: 1px solid var(--border2); border-radius: 8px; padding: 9px 16px; font-size: 12px; font-family: var(--sans); color: var(--muted); cursor: pointer; transition: all 0.15s; }
+.cta-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,229,160,0.05); }
+.page-footer { border-top: 1px solid var(--border); padding: 20px 2rem; text-align: center; font-size: 11px; color: var(--dim); }
+@media (max-width: 640px) {
+  .controls-3 { grid-template-columns: 1fr; }
+  .controls-2 { grid-template-columns: 1fr; }
+  .comp-grid { grid-template-columns: 1fr; }
+  .eq-grid { grid-template-columns: 1.5fr 1fr 1fr; }
+  .eq-head:last-child, .eq-cell:last-child { display: none; }
+  .page-header { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
+@media print { .calc-btn, .cta-row { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="logo">Walker<span>Cole</span></div>
+  <div class="tagline">US Biotech · Compensation Intelligence · All 50 States</div>
+</div>
+
+<div class="wrap">
+  <div class="header">
+    <div class="header-eyebrow">US Biotech · Comp Intelligence</div>
+    <div class="header-title">Compensation Benchmarker</div>
+    <div class="header-sub">Base · Bonus · Equity — benchmarked by function, role, company stage &amp; state (all 50)</div>
+  </div>
+
+  <div class="controls-row controls-3">
+    <div class="field">
+      <label>Function</label>
+      <select id="fn" onchange="onFnChange()">
+        <option value="">Select function</option>
+        <option value="clinical_cra">Clinical — CRA Track</option>
+        <option value="clinical_ops">Clinical — Ops Track</option>
+        <option value="quality">Quality Assurance</option>
+        <option value="regulatory">Regulatory Affairs</option>
+        <option value="research">Research / Discovery</option>
+        <option value="biostats">Biostatistics / Data Science</option>
+        <option value="manufacturing">Manufacturing / CMC</option>
+        <option value="medical">Medical Affairs</option>
+        <option value="commercial">Commercial / Market Access</option>
+        <option value="bizdev">Business Development</option>
+        <option value="finance">Finance / Accounting</option>
+        <option value="hr">HR / Talent</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Company Stage</label>
+      <select id="stage">
+        <option value="">Select stage</option>
+        <option value="seed">Seed / Pre-Series A</option>
+        <option value="seriesab">Series A / B</option>
+        <option value="seriesc">Series C+</option>
+        <option value="prepublic">Late-stage / Pre-IPO</option>
+        <option value="public">Public (small / mid cap)</option>
+        <option value="bigpharma">Big Pharma / Large Cap</option>
+        <option value="cdmo">CDMO</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>State</label>
+      <select id="hub">
+        <option value="">Select state</option>
+        <optgroup label="── Biotech Hubs ──">
+          <option value="ma">Massachusetts</option>
+          <option value="ca_sf">California — Bay Area / SF</option>
+          <option value="ca_sd">California — San Diego</option>
+          <option value="ca_la">California — Los Angeles</option>
+          <option value="ny">New York</option>
+          <option value="nj">New Jersey</option>
+          <option value="md">Maryland</option>
+          <option value="nc">North Carolina</option>
+          <option value="wa">Washington</option>
+          <option value="pa">Pennsylvania</option>
+          <option value="tx">Texas</option>
+          <option value="il">Illinois</option>
+          <option value="co">Colorado</option>
+          <option value="mn">Minnesota</option>
+          <option value="ct">Connecticut</option>
+          <option value="in">Indiana</option>
+          <option value="oh">Ohio</option>
+          <option value="fl">Florida</option>
+          <option value="ga">Georgia</option>
+          <option value="az">Arizona</option>
+          <option value="or">Oregon</option>
+          <option value="mi">Michigan</option>
+          <option value="va">Virginia</option>
+        </optgroup>
+        <optgroup label="── Other States ──">
+          <option value="al">Alabama</option>
+          <option value="ak">Alaska</option>
+          <option value="ar">Arkansas</option>
+          <option value="de">Delaware</option>
+          <option value="hi">Hawaii</option>
+          <option value="id">Idaho</option>
+          <option value="ia">Iowa</option>
+          <option value="ks">Kansas</option>
+          <option value="ky">Kentucky</option>
+          <option value="la">Louisiana</option>
+          <option value="me">Maine</option>
+          <option value="ms">Mississippi</option>
+          <option value="mo">Missouri</option>
+          <option value="mt">Montana</option>
+          <option value="ne">Nebraska</option>
+          <option value="nv">Nevada</option>
+          <option value="nh">New Hampshire</option>
+          <option value="nm">New Mexico</option>
+          <option value="nd">North Dakota</option>
+          <option value="ok">Oklahoma</option>
+          <option value="ri">Rhode Island</option>
+          <option value="sc">South Carolina</option>
+          <option value="sd">South Dakota</option>
+          <option value="tn">Tennessee</option>
+          <option value="ut">Utah</option>
+          <option value="vt">Vermont</option>
+          <option value="wv">West Virginia</option>
+          <option value="wi">Wisconsin</option>
+          <option value="wy">Wyoming</option>
+          <option value="dc">Washington D.C.</option>
+        </optgroup>
+      </select>
+    </div>
+  </div>
+
+  <!-- Sub-role row — appears for tracked functions -->
+  <div class="subrole-row" id="subrole-row">
+    <div class="subrole-hint" id="subrole-hint"></div>
+    <div class="field">
+      <label id="subrole-label">Role</label>
+      <select id="subrole"><option value="">Select role</option></select>
+    </div>
+  </div>
+
+  <!-- Seniority row — for generic functions -->
+  <div class="controls-row controls-2" style="margin-bottom:1.75rem;">
+    <div class="field" id="seniority-field">
+      <label>Seniority</label>
+      <select id="seniority">
+        <option value="">Select level</option>
+        <option value="associate">Associate / Coordinator</option>
+        <option value="manager">Manager / Specialist</option>
+        <option value="director">Director</option>
+        <option value="vp">VP / SVP</option>
+        <option value="c-suite">C-Suite / Head of</option>
+      </select>
+    </div>
+    <div class="field" style="display:flex;align-items:flex-end;">
+      <button class="calc-btn" onclick="calculate()">Generate benchmark ↗</button>
+    </div>
+  </div>
+
+  <div id="empty" class="empty-state">
+    <div class="empty-icon">◎</div>
+    <div class="empty-text">Select your parameters above<br>to generate a compensation benchmark</div>
+  </div>
+
+  <div id="results" class="results">
+    <div class="result-header" id="result-header"></div>
+    <div class="comp-grid">
+      <div class="comp-card base">
+        <div class="comp-label">Base salary</div>
+        <div class="comp-range" id="base-range">—</div>
+        <div class="comp-mid">Midpoint: <span id="base-mid">—</span></div>
+      </div>
+      <div class="comp-card bonus">
+        <div class="comp-label">Target bonus</div>
+        <div class="comp-range" id="bonus-range">—</div>
+        <div class="comp-mid">Cash OTE: <span id="ote">—</span></div>
+      </div>
+      <div class="comp-card equity">
+        <div class="comp-label">Equity (4yr vest)</div>
+        <div class="comp-range" id="equity-range">—</div>
+        <div class="comp-mid">Annualised: <span id="equity-ann">—</span></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-title" id="bars-title">Salary comparison</div>
+      <div id="seniority-bars"></div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">Equity benchmarks by stage — <span id="eq-level-label"></span></div>
+      <div class="eq-grid">
+        <div class="eq-head">Stage</div>
+        <div class="eq-head" style="text-align:right">Grant (4yr)</div>
+        <div class="eq-head" style="text-align:right">Instrument</div>
+        <div class="eq-head" style="text-align:right">Typical %</div>
+        <div id="equity-rows"></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">Market context</div>
+      <div id="insights-list"></div>
+    </div>
+    <div class="talking-pts-card">
+      <div class="tp-title">Recruiter talking points</div>
+      <div id="talking-pts-list"></div>
+    </div>
+    <div class="cta-row">
+      <button class="cta-btn" onclick="window.print()">⬇ Print / Save as PDF</button>
+      <button class="cta-btn" onclick="resetForm()">↺ Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="page-footer">
+  Walker Cole · US Biotech Compensation Benchmarker · All 50 States · Figures are market estimates for guidance only · Not financial advice
+</div>
+
+<script>
+const SUBROLES = {
+  clinical_cra: {
+    hint: 'CRA track — distinct salary bands by seniority',
+    label: 'CRA role',
+    options: [
+      { value:'cra', label:'Clinical Research Associate (CRA)' },
+      { value:'snr_cra', label:'Senior CRA' },
+      { value:'lead_cra', label:'Lead CRA' },
+      { value:'ctm', label:'Clinical Trial Manager (CTM)' },
+      { value:'snr_ctm', label:'Senior / Executive CTM' }
+    ]
+  },
+  clinical_ops: {
+    hint: 'Clinical Ops track',
+    label: 'Clinical Ops role',
+    options: [
+      { value:'cta', label:'Clinical Trial Assistant (CTA)' },
+      { value:'clin_ops_assoc', label:'Clinical Operations Associate' },
+      { value:'clin_pm', label:'Clinical Project Manager' },
+      { value:'snr_clin_pm', label:'Senior Clinical Project Manager' },
+      { value:'dir_clin_ops', label:'Director, Clinical Operations' }
+    ]
+  },
+  quality: {
+    hint: 'Quality Assurance roles',
+    label: 'QA role',
+    options: [
+      { value:'qa_assoc', label:'QA Associate' },
+      { value:'qa_spec', label:'QA Specialist' },
+      { value:'qa_manager', label:'QA Manager' },
+      { value:'snr_qa_manager', label:'Senior QA Manager' },
+      { value:'dir_qa', label:'Director, Quality Assurance' }
+    ]
+  },
+  regulatory: {
+    hint: 'Regulatory Affairs roles',
+    label: 'Regulatory role',
+    options: [
+      { value:'ra_assoc', label:'Regulatory Affairs Associate' },
+      { value:'ra_spec', label:'Regulatory Affairs Specialist' },
+      { value:'ra_manager', label:'Regulatory Affairs Manager' },
+      { value:'snr_ra_manager', label:'Senior Regulatory Affairs Manager' },
+      { value:'dir_ra', label:'Director, Regulatory Affairs' }
+    ]
+  },
+  research: {
+    hint: 'Research / Discovery roles',
+    label: 'Research role',
+    options: [
+      { value:'res_assoc', label:'Research Associate' },
+      { value:'scientist', label:'Scientist' },
+      { value:'snr_scientist', label:'Senior Scientist' },
+      { value:'principal_scientist', label:'Principal Scientist' },
+      { value:'dir_research', label:'Director, Research' }
+    ]
+  },
+  biostats: {
+    hint: 'Biostatistics / Data Science roles',
+    label: 'Biostats role',
+    options: [
+      { value:'stat_programmer', label:'Statistical Programmer / Data Analyst' },
+      { value:'biostatistician', label:'Biostatistician' },
+      { value:'snr_biostatistician', label:'Senior Biostatistician' },
+      { value:'stat_team_lead', label:'Statistical Team Lead' },
+      { value:'dir_biostats', label:'Director, Biostatistics' }
+    ]
+  },
+  manufacturing: {
+    hint: 'Manufacturing / CMC roles',
+    label: 'Manufacturing role',
+    options: [
+      { value:'mfg_assoc', label:'Manufacturing Associate / Process Technician' },
+      { value:'cmc_scientist', label:'CMC Scientist' },
+      { value:'snr_cmc', label:'Senior CMC Scientist / Manufacturing Manager' },
+      { value:'ad_cmc', label:'Associate Director, CMC' },
+      { value:'dir_mfg', label:'Director, Manufacturing / CMC' }
+    ]
+  },
+  medical: {
+    hint: 'Medical Affairs roles',
+    label: 'Medical Affairs role',
+    options: [
+      { value:'msl', label:'Medical Science Liaison (MSL)' },
+      { value:'snr_msl', label:'Senior MSL' },
+      { value:'msl_lead', label:'MSL Team Lead / Regional MSL Manager' },
+      { value:'med_affairs_mgr', label:'Medical Affairs Manager / Medical Director' },
+      { value:'snr_med_dir', label:'Senior Medical Director / VP Medical Affairs' }
+    ]
+  },
+  commercial: {
+    hint: 'Commercial / Market Access roles',
+    label: 'Commercial role',
+    options: [
+      { value:'sales_rep', label:'Sales Representative / Account Manager' },
+      { value:'kam', label:'Key Account Manager (KAM)' },
+      { value:'mkt_access_mgr', label:'Market Access Manager' },
+      { value:'comm_strategy_mgr', label:'Commercial Strategy Manager' },
+      { value:'dir_commercial', label:'Director, Commercial / Market Access' }
+    ]
+  },
+  bizdev: {
+    hint: 'Business Development roles',
+    label: 'BD role',
+    options: [
+      { value:'bd_analyst', label:'BD Analyst' },
+      { value:'bd_assoc', label:'BD Associate / Licensing Associate' },
+      { value:'bd_manager', label:'BD Manager' },
+      { value:'snr_bd_manager', label:'Senior BD Manager / Alliance Manager' },
+      { value:'dir_bd', label:'Director, Business Development' }
+    ]
+  },
+  finance: {
+    hint: 'Finance / Accounting roles',
+    label: 'Finance role',
+    options: [
+      { value:'fin_analyst', label:'Financial Analyst' },
+      { value:'snr_fin_analyst', label:'Senior Financial Analyst' },
+      { value:'fin_manager', label:'Finance Manager / Accounting Manager' },
+      { value:'snr_fin_manager', label:'Senior Finance Manager' },
+      { value:'dir_finance', label:'Director, Finance / Controller' }
+    ]
+  },
+  hr: {
+    hint: 'HR / Talent roles',
+    label: 'HR role',
+    options: [
+      { value:'hr_coord', label:'HR Coordinator / Recruiter' },
+      { value:'hrbp', label:'HR Business Partner (HRBP)' },
+      { value:'snr_hrbp', label:'Senior HRBP / Talent Acquisition Manager' },
+      { value:'hr_manager', label:'HR Manager' },
+      { value:'dir_hr', label:'Director, HR / Head of Talent' }
+    ]
+  }
+};
+
+const BASE_GENERIC = {
+  research:     { associate:[62,85], manager:[88,120], director:[135,175], vp:[180,245], 'c-suite':[260,400] },
+  biostats:     { associate:[72,95], manager:[100,138], director:[148,195], vp:[200,270], 'c-suite':[290,430] },
+  manufacturing:{ associate:[65,88], manager:[88,122], director:[135,175], vp:[180,245], 'c-suite':[260,395] },
+  medical:      { associate:[70,95], manager:[98,135], director:[148,195], vp:[200,265], 'c-suite':[285,420] },
+  commercial:   { associate:[65,90], manager:[92,128], director:[140,185], vp:[190,260], 'c-suite':[275,420] },
+  bizdev:       { associate:[68,92], manager:[95,132], director:[148,192], vp:[200,275], 'c-suite':[290,440] },
+  finance:      { associate:[62,85], manager:[88,120], director:[130,170], vp:[175,240], 'c-suite':[255,385] },
+  hr:           { associate:[58,80], manager:[82,112], director:[120,160], vp:[165,225], 'c-suite':[240,360] }
+};
+
+const BASE_ROLES = {
+  // Clinical CRA track
+  cra:[72,92], snr_cra:[88,112], lead_cra:[105,132], ctm:[118,148], snr_ctm:[140,178],
+  // Clinical Ops track
+  cta:[52,68], clin_ops_assoc:[65,85], clin_pm:[95,122], snr_clin_pm:[118,150], dir_clin_ops:[175,225],
+  // Quality Assurance
+  qa_assoc:[58,75], qa_spec:[72,92], qa_manager:[92,120], snr_qa_manager:[112,142], dir_qa:[155,198],
+  // Regulatory Affairs
+  ra_assoc:[60,78], ra_spec:[75,96], ra_manager:[95,125], snr_ra_manager:[118,152], dir_ra:[162,208],
+  // Research / Discovery
+  res_assoc:[60,80], scientist:[80,105], snr_scientist:[105,138], principal_scientist:[135,175], dir_research:[168,218],
+  // Biostatistics
+  stat_programmer:[68,88], biostatistician:[88,115], snr_biostatistician:[112,148], stat_team_lead:[138,178], dir_biostats:[172,222],
+  // Manufacturing / CMC
+  mfg_assoc:[55,72], cmc_scientist:[78,100], snr_cmc:[100,132], ad_cmc:[135,172], dir_mfg:[165,212],
+  // Medical Affairs
+  msl:[105,138], snr_msl:[128,162], msl_lead:[148,188], med_affairs_mgr:[175,228], snr_med_dir:[230,320],
+  // Commercial / Market Access
+  sales_rep:[70,95], kam:[88,118], mkt_access_mgr:[105,138], comm_strategy_mgr:[125,162], dir_commercial:[158,205],
+  // Business Development
+  bd_analyst:[68,88], bd_assoc:[82,108], bd_manager:[108,142], snr_bd_manager:[138,178], dir_bd:[172,222],
+  // Finance / Accounting
+  fin_analyst:[62,82], snr_fin_analyst:[78,102], fin_manager:[98,128], snr_fin_manager:[122,158], dir_finance:[155,200],
+  // HR / Talent
+  hr_coord:[52,68], hrbp:[75,98], snr_hrbp:[95,122], hr_manager:[108,140], dir_hr:[138,178]
+};
+
+const BONUS_ROLE = {
+  cra:10, snr_cra:10, lead_cra:12, ctm:15, snr_ctm:18,
+  cta:8, clin_ops_assoc:8, clin_pm:12, snr_clin_pm:15, dir_clin_ops:22,
+  qa_assoc:8, qa_spec:10, qa_manager:12, snr_qa_manager:15, dir_qa:22,
+  ra_assoc:8, ra_spec:10, ra_manager:12, snr_ra_manager:15, dir_ra:22,
+  res_assoc:[8,8], scientist:10, snr_scientist:12, principal_scientist:15, dir_research:22,
+  stat_programmer:8, biostatistician:10, snr_biostatistician:12, stat_team_lead:15, dir_biostats:20,
+  mfg_assoc:8, cmc_scientist:10, snr_cmc:12, ad_cmc:18, dir_mfg:22,
+  msl:15, snr_msl:18, msl_lead:20, med_affairs_mgr:25, snr_med_dir:35,
+  sales_rep:25, kam:28, mkt_access_mgr:20, comm_strategy_mgr:22, dir_commercial:25,
+  bd_analyst:10, bd_assoc:12, bd_manager:18, snr_bd_manager:22, dir_bd:28,
+  fin_analyst:8, snr_fin_analyst:10, fin_manager:12, snr_fin_manager:15, dir_finance:20,
+  hr_coord:8, hrbp:10, snr_hrbp:12, hr_manager:15, dir_hr:20
+};
+
+const EQUITY_TIER = {
+  cra:'associate', snr_cra:'associate', lead_cra:'associate', ctm:'manager', snr_ctm:'manager',
+  cta:'associate', clin_ops_assoc:'associate', clin_pm:'manager', snr_clin_pm:'manager', dir_clin_ops:'director',
+  qa_assoc:'associate', qa_spec:'associate', qa_manager:'manager', snr_qa_manager:'manager', dir_qa:'director',
+  ra_assoc:'associate', ra_spec:'associate', ra_manager:'manager', snr_ra_manager:'manager', dir_ra:'director',
+  res_assoc:'associate', scientist:'associate', snr_scientist:'manager', principal_scientist:'manager', dir_research:'director',
+  stat_programmer:'associate', biostatistician:'associate', snr_biostatistician:'manager', stat_team_lead:'manager', dir_biostats:'director',
+  mfg_assoc:'associate', cmc_scientist:'associate', snr_cmc:'manager', ad_cmc:'director', dir_mfg:'director',
+  msl:'manager', snr_msl:'manager', msl_lead:'manager', med_affairs_mgr:'director', snr_med_dir:'vp',
+  sales_rep:'associate', kam:'associate', mkt_access_mgr:'manager', comm_strategy_mgr:'manager', dir_commercial:'director',
+  bd_analyst:'associate', bd_assoc:'associate', bd_manager:'manager', snr_bd_manager:'manager', dir_bd:'director',
+  fin_analyst:'associate', snr_fin_analyst:'associate', fin_manager:'manager', snr_fin_manager:'manager', dir_finance:'director',
+  hr_coord:'associate', hrbp:'associate', snr_hrbp:'manager', hr_manager:'manager', dir_hr:'director'
+};
+
+const HUB_MULT = {
+  ma:1.10, ca_sf:1.14, ca_sd:1.05, ca_la:1.08, ny:1.10, nj:1.06,
+  md:1.04, nc:0.93, wa:1.06, pa:1.00, tx:0.97, il:1.02,
+  co:1.02, mn:0.98, ct:1.05, in:0.91, oh:0.92, fl:0.95,
+  ga:0.94, az:0.96, or:1.03, mi:0.93, va:1.02,
+  al:0.87, ak:0.90, ar:0.86, de:1.00, hi:1.02, id:0.90,
+  ia:0.88, ks:0.88, ky:0.88, la:0.89, me:0.91, ms:0.85,
+  mo:0.90, mt:0.88, ne:0.89, nv:0.97, nh:0.98, nm:0.89,
+  nd:0.87, ok:0.88, ri:1.00, sc:0.91, sd:0.87, tn:0.92,
+  ut:0.96, vt:0.93, wv:0.85, wi:0.92, wy:0.87, dc:1.12
+};
+const STAGE_MULT = { seed:0.88, seriesab:0.93, seriesc:0.98, prepublic:1.03, public:1.06, bigpharma:1.12, cdmo:1.05 };
+const STAGE_LABELS = { seed:'Seed/Pre-A', seriesab:'Series A/B', seriesc:'Series C+', prepublic:'Pre-IPO', public:'Public', bigpharma:'Big Pharma', cdmo:'CDMO' };
+const HUB_LABELS = {
+  ma:'Massachusetts', ca_sf:'California — Bay Area', ca_sd:'California — San Diego',
+  ca_la:'California — Los Angeles', ny:'New York', nj:'New Jersey',
+  md:'Maryland', nc:'North Carolina', wa:'Washington', pa:'Pennsylvania',
+  tx:'Texas', il:'Illinois', co:'Colorado', mn:'Minnesota', ct:'Connecticut',
+  in:'Indiana', oh:'Ohio', fl:'Florida', ga:'Georgia', az:'Arizona',
+  or:'Oregon', mi:'Michigan', va:'Virginia',
+  al:'Alabama', ak:'Alaska', ar:'Arkansas', de:'Delaware', hi:'Hawaii',
+  id:'Idaho', ia:'Iowa', ks:'Kansas', ky:'Kentucky', la:'Louisiana',
+  me:'Maine', ms:'Mississippi', mo:'Missouri', mt:'Montana', ne:'Nebraska',
+  nv:'Nevada', nh:'New Hampshire', nm:'New Mexico', nd:'North Dakota',
+  ok:'Oklahoma', ri:'Rhode Island', sc:'South Carolina', sd:'South Dakota',
+  tn:'Tennessee', ut:'Utah', vt:'Vermont', wv:'West Virginia', wi:'Wisconsin',
+  wy:'Wyoming', dc:'Washington D.C.'
+};
+const FN_LABELS = {
+  clinical_cra:'Clinical — CRA Track', clinical_ops:'Clinical — Ops Track',
+  quality:'Quality Assurance', regulatory:'Regulatory Affairs',
+  research:'Research / Discovery', biostats:'Biostatistics / Data Science', manufacturing:'Manufacturing / CMC',
+  medical:'Medical Affairs', commercial:'Commercial / Market Access', bizdev:'Business Development',
+  finance:'Finance / Accounting', hr:'HR / Talent'
+};
+const SEN_LABELS = { associate:'Associate', manager:'Manager', director:'Director', vp:'VP / SVP', 'c-suite':'C-Suite' };
+
+const EQUITY_TABLE = {
+  'c-suite': { seed:['$800K–$2M','Options','0.5–2.0%'], seriesab:['$600K–$1.5M','Options','0.3–1.0%'], seriesc:['$500K–$1.2M','Options/RSU','0.15–0.5%'], prepublic:['$400K–$900K','RSU','0.08–0.25%'], public:['$350K–$800K','RSU','—'], bigpharma:['$300K–$700K','RSU','—'], cdmo:['$200K–$500K','RSU/PE','—'] },
+  vp:        { seed:['$400K–$900K','Options','0.2–0.6%'], seriesab:['$300K–$700K','Options','0.1–0.35%'], seriesc:['$250K–$550K','Options/RSU','0.06–0.2%'], prepublic:['$200K–$450K','RSU','0.03–0.1%'], public:['$180K–$400K','RSU','—'], bigpharma:['$150K–$350K','RSU','—'], cdmo:['$80K–$200K','RSU/PE','—'] },
+  director:  { seed:['$150K–$400K','Options','0.05–0.2%'], seriesab:['$120K–$300K','Options','0.03–0.12%'], seriesc:['$100K–$250K','Options/RSU','0.02–0.08%'], prepublic:['$80K–$200K','RSU','0.01–0.04%'], public:['$70K–$170K','RSU','—'], bigpharma:['$60K–$150K','RSU','—'], cdmo:['$40K–$100K','RSU/PE','—'] },
+  manager:   { seed:['$60K–$150K','Options','0.01–0.05%'], seriesab:['$50K–$120K','Options','0.01–0.03%'], seriesc:['$40K–$100K','Options/RSU','<0.02%'], prepublic:['$30K–$80K','RSU','<0.01%'], public:['$25K–$70K','RSU','—'], bigpharma:['$20K–$60K','RSU','—'], cdmo:['$15K–$50K','RSU/PE','—'] },
+  associate: { seed:['$20K–$60K','Options','0.005–0.02%'], seriesab:['$15K–$50K','Options','0.003–0.01%'], seriesc:['$10K–$40K','Options/RSU','<0.01%'], prepublic:['$8K–$30K','RSU','—'], public:['$5K–$25K','RSU','—'], bigpharma:['$5K–$20K','RSU','—'], cdmo:['$5K–$20K','RSU/PE','—'] }
+};
+
+const INSIGHTS = {
+  seed:["Seed-stage companies compensate for lower base with <strong>meaningful equity upside</strong> — options at low strike prices can be significant if the company succeeds.","<strong>Cash conservation</strong> is real — candidates should expect base 10–20% below market in exchange for higher equity grants.","Vesting is typically <strong>4 years with a 1-year cliff</strong>; negotiate cliff length and acceleration clauses."],
+  seriesab:["Series A/B companies balance equity and cash — <strong>options still dominate</strong> over RSUs at this stage.","BD roles at this stage often include <strong>deal bonus structures</strong> on top of standard bonus targets.","Sign-on bonuses of <strong>$20K–$80K</strong> are common to bridge from previous equity vesting schedules."],
+  seriesc:["Series C+ companies shift toward <strong>RSUs alongside options</strong> as valuation certainty increases.","<strong>Total comp packages become more structured</strong> with defined bonus plans tied to company and individual KPIs.","401k matching (3–6%) and <strong>comprehensive benefits</strong> become standard differentiators at this stage."],
+  prepublic:["Pre-IPO RSUs carry significant upside but <strong>liquidity depends entirely on IPO or M&A outcome</strong> — candidates must understand lock-up periods.","Companies at this stage often run <strong>secondary liquidity programs</strong> — worth asking about in negotiations.","Comp ranges compress vs. earlier stage but <strong>total upside is more predictable</strong>."],
+  public:["Public company RSUs vest on schedule with <strong>known liquidity</strong> — a simpler story for candidates relocating from the UK.","Annual <strong>refresh grants</strong> (typically 20–40% of initial grant annually) are part of the retention package.","<strong>Benchmarking vs. peer group</strong> is systematic — Radford/Willis Towers Watson surveys used for calibration."],
+  bigpharma:["Big pharma offers the most <strong>predictable, structured comp</strong> — annual increases, defined bonus pools, LTIP programs.","<strong>Global mobility packages</strong> (if relocation involved) can add $50K–$150K in relocation + tax equalisation.","Bonus pools are tied to <strong>company performance vs. plan</strong> — in good years, above-target payouts are common."],
+  cdmo:["CDMOs typically offer <strong>competitive base salaries</strong> with more modest equity vs. venture-backed biotech — the trade-off is stability and lower risk.","Most CDMOs are either <strong>publicly listed or PE-backed</strong> — equity instruments are usually RSUs or PE profit-share schemes, not venture options.","<strong>Benefits and pension contributions</strong> tend to be strong at established CDMOs — worth articulating total package value to candidates from startup backgrounds."]
+};
+
+const TP_ROLE = {
+  // Clinical CRA
+  cra:["CRAs in the US are <strong>in high demand</strong> — particularly those with oncology or rare disease trial experience. Don't let candidates undersell their protocol complexity.","Most US CRA roles are <strong>field-based with home office</strong> — candidates should factor travel expectations and expense coverage into their total comp view.","UK CRAs often have a <strong>salary expectation gap of 15–25%</strong> when first benchmarking against US rates — manage this expectation early."],
+  snr_cra:["Senior CRAs with <strong>solo site management experience</strong> across multiple therapeutic areas are in consistent demand — probe depth, not just breadth.","Many US biotechs are upgrading Senior CRAs into <strong>hybrid CTM roles</strong> as they scale — position candidates who have shadowed or deputised upwards.","<strong>Sponsor-side experience</strong> at this level commands a 10–15% premium over CRO equivalent — make this explicit in candidate briefs."],
+  lead_cra:["Lead CRAs with <strong>multi-site oversight experience</strong> command a premium — highlight this specifically in candidate profiles.","At Series A/B biotechs, Lead CRAs are often asked to wear <strong>hybrid clinical ops hats</strong> — worth clarifying scope with the client before briefing candidates.","<strong>Sponsor-side vs. CRO experience</strong> matters — sponsor-side Lead CRAs typically command 8–12% higher base."],
+  ctm:["Clinical Trial Managers are the <strong>operational backbone</strong> of any clinical-stage biotech — position them as such in candidate pitches.","CTMs with <strong>Phase II/III oncology experience</strong> are particularly scarce — if your candidate has this, lead with it.","US clients expect CTMs to be comfortable with <strong>vendor oversight and CRO management</strong> — flag if candidate background is predominantly CRO-side."],
+  snr_ctm:["Senior CTMs are often the <strong>de facto ops lead</strong> at lean Series A/B biotechs — scope creep is common, use this as a selling point for ambitious candidates.","At this level, candidates should be asking about <strong>promotion pathway to Director</strong> — get the client to articulate this before offer stage.","<strong>Sign-on of $20–40K</strong> is standard to offset unvested equity — build this into your negotiation prep."],
+  // Clinical Ops
+  cta:["CTAs are the <strong>entry point to clinical ops</strong> — candidates with sponsor-side CTA experience transition faster than CRO-side. Flag this distinction to clients.","UK CTAs relocating to the US typically need <strong>3–6 months to calibrate on FDA vs. EMA process differences</strong> — set client expectations on ramp time.","<strong>Comp at this level is tightly ranged</strong> — the differentiation is benefits, flexibility, and pipeline exposure. Help candidates prioritise."],
+  clin_ops_assoc:["Clinical Ops Associates at growth-stage biotechs often carry <strong>more responsibility than the title implies</strong> — probe actual scope before briefing candidates on seniority.","At seed/Series A, this role frequently acts as <strong>de facto study coordinator and CTA combined</strong> — present candidates who are comfortable with ambiguity.","<strong>Sign-on is rare at this level</strong> — focus negotiation on base, flexible working, and equity if available."],
+  clin_pm:["Clinical Project Managers are among the <strong>most in-demand profiles</strong> at Series A/B biotechs building their first clinical team.","Candidates with <strong>CRO-to-sponsor transition experience</strong> are particularly valued — they understand vendor management from both sides.","<strong>Phase I/II experience in early-stage biotechs</strong> matters more than therapeutic area breadth at this level — screen accordingly."],
+  snr_clin_pm:["Senior Clinical PMs at growth-stage biotechs often have <strong>broader programme ownership</strong> than equivalent titles at CROs or big pharma — sell the scope.","At this level, <strong>sign-on bonuses of $15–30K</strong> are common to bridge unvested equity — build into negotiation prep.","Probe for <strong>FDA regulatory touchpoints</strong> in the candidate's background — US clients expect Senior PMs to navigate agency interactions confidently."],
+  dir_clin_ops:["Directors of Clinical Ops at Series B/C are often <strong>building the function from scratch</strong> — only present candidates who have done this before or have clear appetite for it.","<strong>Total comp anchoring</strong> is critical at this level — equity often represents 30–50% of total value. Lead with OTE not base.","US clients will probe hard on <strong>regulatory inspection readiness</strong> experience — ensure candidates have specific examples ready."],
+  // QA
+  qa_assoc:["QA Associates are the <strong>entry point to quality in biotech</strong> — candidates with GMP lab or documentation experience are preferred over purely academic backgrounds.","At seed-stage companies, QA Associates often <strong>contribute to QMS build-out</strong> from day one — flag this to candidates expecting a more structured environment.","<strong>GCP vs. GMP background distinction matters</strong> — clarify with client which is primary before briefing candidates."],
+  qa_spec:["QA Specialists with <strong>deviation investigation and CAPA writing experience</strong> are consistently in demand — probe depth here in screening.","UK QA Specialists often have <strong>MHRA inspection exposure that maps well to FDA equivalents</strong> — help them articulate this crossover confidently.","At Series A/B, QA Specialists frequently carry <strong>dual GMP/GCP responsibilities</strong> — ensure candidates are comfortable with mixed remit."],
+  qa_manager:["QA Managers with <strong>GMP and GCP dual experience</strong> are especially scarce — if your candidate has both, position this prominently.","US biotech QA Managers are expected to be <strong>inspection-ready at all times</strong> — probe this in screening calls.","At seed/Series A, QA Managers often have <strong>broader remit than the title suggests</strong> — clarify scope with client before briefing."],
+  snr_qa_manager:["Senior QA Managers are often the <strong>most senior QA presence at lean biotechs</strong> — probe whether the client really needs a Director before anchoring on this title.","At this level, <strong>QMS ownership and SOP ecosystem management</strong> are non-negotiable expectations — confirm candidate has led this, not just contributed.","<strong>Sign-on of $15–25K</strong> is typical to bridge unvested bonuses — factor into negotiation strategy."],
+  dir_qa:["Directors of QA are increasingly expected to have <strong>both clinical and commercial GMP experience</strong> as pipelines progress — probe this in screening.","At pre-IPO stage, Directors of QA face <strong>significant scope expansion</strong> — only present candidates with appetite for scale.","Total comp at this level should be <strong>anchored on OTE including equity</strong> — don't let candidates fixate on base alone."],
+  // Regulatory
+  ra_assoc:["RA Associates are high-demand entry-level hires at clinical-stage biotechs — candidates with <strong>submissions support or CMC regulatory experience</strong> stand out.","UK RA Associates often have <strong>MHRA/EMA exposure that translates directly</strong> to US roles — coach them on FDA terminology equivalencies before client interviews.","At seed/Series A, RA Associates often work <strong>directly with the CSO or VP Regulatory</strong> — candidates must be comfortable with flat structures and direct accountability."],
+  ra_spec:["RA Specialists with <strong>IND/CTA writing or lifecycle management experience</strong> are consistently prioritised — probe this specifically in screening.","At growth-stage biotechs, RA Specialists frequently <strong>own a regulatory workstream end-to-end</strong> well before their title would suggest — position high-performing candidates accordingly.","<strong>Small molecule vs. biologics regulatory experience</strong> is a meaningful distinction — confirm modality alignment with client before briefing."],
+  ra_manager:["Regulatory Affairs Managers with <strong>NDA/BLA submission experience</strong> are among the most sought-after profiles in US biotech right now.","At early-stage companies, RA Managers are often the <strong>sole regulatory resource</strong> — ensure candidates understand the autonomy and the pressure.","UK RA professionals often have <strong>strong EMA experience that directly translates</strong> — help them articulate US equivalencies confidently."],
+  snr_ra_manager:["Senior RA Managers are often <strong>deputising for the Director</strong> at lean biotechs — probe whether their scope of ownership matches the seniority you're selling.","At this level, <strong>FDA meeting experience</strong> (Type B/C interactions) is increasingly expected — confirm candidate has participated, not just supported.","<strong>Sign-on of $15–30K</strong> is common to bridge unvested equity — build into negotiation strategy early."],
+  dir_ra:["Directors of Regulatory Affairs at growth-stage biotechs are often <strong>the most senior regulatory voice at the table</strong> — only present candidates comfortable with that ownership.","At this level, <strong>FDA interaction experience</strong> (Type A/B meetings, breakthrough designation) is a hard requirement for most US clients.","Total comp anchoring on <strong>equity + base is critical</strong> — directors at Series C+ can have equity worth 2–4x their base over a 4-year vest."],
+  // Research
+  res_assoc:["Research Associates are among the <strong>highest-volume hires at early-stage biotechs</strong> — clients often want speed over perfection. Have a bench of screened candidates ready.","Candidates with <strong>specific platform experience</strong> (CRISPR, flow cytometry, in vivo modelling) command premiums — probe technical depth in your screening calls.","UK Research Associates relocating to the US often have <strong>PhD or MSc credentials that are undervalued</strong> by US comp benchmarks — help them calibrate expectations upward."],
+  scientist:["Scientists at US biotechs are expected to be <strong>independently productive from day 90</strong> — probe candidates on their track record of hypothesis-to-data cycles.","<strong>Platform vs. disease-area expertise</strong> is the key differentiator at this level — clarify with the client which matters more before screening.","At seed-stage companies, Scientist-level hires often carry <strong>IP generation responsibility</strong> — ensure candidates understand this from the outset."],
+  snr_scientist:["Senior Scientists with <strong>first-author publications in high-impact journals</strong> command a clear premium — lead with this in candidate profiles.","At Series A/B, Senior Scientists often <strong>lead a workstream without direct reports</strong> — help candidates understand the distinction between scientific leadership and people management.","<strong>Equity at this level can be significant at early-stage companies</strong> — make sure candidates do the maths on options before fixating on base."],
+  principal_scientist:["Principal Scientists are often the <strong>technical cornerstone of a research team</strong> — position them as such, not as a senior individual contributor.","At growth-stage biotechs, Principal Scientists frequently <strong>mentor junior staff without formal management responsibility</strong> — probe candidates on their comfort with informal leadership.","<strong>Sign-on of $20–40K</strong> is common at Series B/C to secure top-tier scientific talent — build into negotiation strategy."],
+  dir_research:["Directors of Research at early-stage biotechs are often <strong>building the function and the science simultaneously</strong> — only present candidates with appetite for both.","At this level, <strong>publication record and scientific network</strong> are as important as management experience — assess both in screening.","<strong>Total comp anchoring on equity</strong> is critical — Directors at seed/Series A can hold options worth multiples of their base if the science succeeds."],
+  // Biostats
+  stat_programmer:["Statistical Programmers with <strong>SAS and R dual proficiency</strong> are in highest demand — probe both in screening rather than accepting a CV at face value.","At early-stage biotechs, Statistical Programmers often <strong>contribute to trial design discussions</strong> beyond pure programming — flag this expanded scope to candidates from CRO backgrounds.","<strong>CDISC standards experience</strong> (SDTM, ADaM) is increasingly non-negotiable for US biotech clients — confirm this upfront."],
+  biostatistician:["Biostatisticians with <strong>Phase II/III trial design experience</strong> are consistently in short supply at growth-stage biotechs — if your candidate has this, lead with it.","At early-stage companies, Biostatisticians are often the <strong>sole statistical resource</strong> — ensure candidates are comfortable with that autonomy.","<strong>Adaptive trial design experience</strong> is a premium skill in the current US biotech market — probe specifically in screening."],
+  snr_biostatistician:["Senior Biostatisticians with <strong>regulatory submission experience</strong> (NDA/BLA statistical sections) are among the hardest to place — set client timeline expectations accordingly.","At Series B/C, Senior Biostatisticians often take on <strong>informal team lead responsibilities</strong> before the title changes — assess management appetite early.","<strong>Sign-on of $15–30K</strong> is standard at this level — build into your negotiation prep."],
+  stat_team_lead:["Statistical Team Leads are a <strong>critical bridge between IC and Director</strong> — probe whether the client truly needs management depth or just senior technical delivery.","At this level, <strong>experience managing CRO statistical vendors</strong> is increasingly expected — confirm this in screening.","<strong>Total comp anchoring on equity</strong> matters here — team leads at Series A/B often have outsized equity relative to their title."],
+  dir_biostats:["Directors of Biostatistics at growth-stage biotechs are often <strong>building the statistical function from scratch</strong> — only present candidates who have done this before.","At this level, <strong>FDA statistical reviewer relationships and submission track record</strong> are key differentiators — probe both.","<strong>Sign-on of $25–50K</strong> is common to compete for top-tier statistical talent — build into client expectation-setting early."],
+  // Manufacturing / CMC
+  mfg_assoc:["Manufacturing Associates with <strong>GMP cleanroom and batch record experience</strong> are in consistent demand at CDMO and early-stage biotech clients.","At seed-stage companies, Manufacturing Associates often <strong>contribute to SOP writing and process development</strong> beyond routine operations — flag this scope to candidates expecting a purely execution role.","<strong>Biologics vs. small molecule manufacturing experience</strong> is a meaningful distinction — confirm modality with client before screening."],
+  cmc_scientist:["CMC Scientists with <strong>IND-enabling package experience</strong> are among the most in-demand profiles at pre-clinical and Phase I biotechs.","UK CMC Scientists often have <strong>strong MHRA/EMA CMC submission experience</strong> that maps well to FDA requirements — help them articulate equivalencies confidently.","At early-stage companies, CMC Scientists frequently <strong>own their entire workstream</strong> with minimal oversight — probe candidates on comfort with autonomy."],
+  snr_cmc:["Senior CMC Scientists and Manufacturing Managers with <strong>tech transfer experience</strong> (lab to GMP scale) are in consistent short supply — lead with this in client outreach.","At Series B/C, this level often carries <strong>vendor oversight and CRO/CDMO management responsibility</strong> — confirm candidate has done this, not just contributed.","<strong>Sign-on of $15–30K</strong> is standard to secure top CMC talent — build into negotiation prep."],
+  ad_cmc:["Associate Directors of CMC are a <strong>scarce tier in the US biotech market</strong> — the pipeline between Senior Scientist and Director is thin. Set client expectations on search timeline.","At this level, <strong>regulatory filing experience</strong> (INDs, IMPDs, CTAs) is increasingly non-negotiable — make it a hard screening criterion.","<strong>Equity at director-adjacent levels</strong> can be significant at growth-stage companies — anchor the comp conversation on total package, not base."],
+  dir_mfg:["Directors of Manufacturing/CMC at growth-stage biotechs are often <strong>the most senior technical operations leader in the building</strong> — ensure candidates are comfortable with that profile.","At pre-IPO stage, this role often requires <strong>commercial manufacturing readiness experience</strong> — probe specifically for BLA CMC section ownership.","<strong>Total comp including equity is critical to anchor</strong> — Directors at Series C+ often have equity worth 2–3x base over a 4-year vest."],
+  // Medical Affairs
+  msl:["MSLs in the US are <strong>the face of medical affairs in the field</strong> — candidates must be comfortable with high autonomy, self-direction, and frequent travel.","US MSL roles almost always require a <strong>PharmD, MD, or PhD</strong> — confirm this as a hard requirement before screening.","UK MSLs relocating to the US often need to <strong>recalibrate on therapeutic area depth expectations</strong> — US biotechs expect laser-focused TA expertise."],
+  snr_msl:["Senior MSLs with <strong>KOL development and advisory board experience</strong> command a premium — probe this specifically in screening.","At this level, candidates are often <strong>being assessed for team lead potential</strong> — help clients articulate the promotion pathway upfront.","<strong>Publication and congress presentation track record</strong> is increasingly used as a differentiator at Senior MSL level — include this in your candidate brief."],
+  msl_lead:["MSL Team Leads are a <strong>critical bridge to medical affairs management</strong> — probe whether the candidate wants to go full people manager or remain field-focused.","At growth-stage biotechs, MSL Leads often <strong>act as regional medical lead</strong> without the formal Director title — position the scope accordingly.","<strong>Sign-on of $15–25K</strong> is standard at this level — build into negotiation strategy."],
+  med_affairs_mgr:["Medical Affairs Managers and Medical Directors at early-stage biotechs are often <strong>the first medical affairs hire</strong> — only present candidates comfortable with building from zero.","At this level, <strong>medical information platform setup and publication planning experience</strong> are highly valued — probe both in screening.","<strong>Total comp anchoring on equity</strong> matters significantly here — early medical affairs hires at Series A/B can hold meaningful options."],
+  snr_med_dir:["Senior Medical Directors and VP Medical Affairs are <strong>board-visible roles</strong> at growth-stage companies — candidates must be comfortable presenting to investors and external stakeholders.","At this level, <strong>payer evidence generation and HEOR strategy experience</strong> are increasingly expected — probe specifically for launch-stage and post-approval candidates.","<strong>Total comp packages at this level routinely exceed $400K–$600K</strong> at well-funded biotechs — anchor the conversation on equity + OTE from the outset."],
+  // Commercial
+  sales_rep:["Biotech Sales Representatives in the US are expected to be <strong>scientifically credible as well as commercially effective</strong> — probe both in screening.","At launch-stage biotechs, Sales Reps are often <strong>building territory relationships from scratch</strong> — only present candidates who have done greenfield territory work before.","<strong>Base + uncapped commission structures</strong> are common at growth-stage biotechs — help candidates understand the OTE ceiling before fixating on base."],
+  kam:["Key Account Managers at US biotechs are expected to navigate <strong>hospital systems, IDNs, and GPOs</strong> — probe this institutional access experience specifically.","UK KAMs relocating to the US often need to <strong>recalibrate on payer complexity</strong> — the US access landscape is significantly more fragmented than the NHS.","<strong>Sign-on of $20–40K</strong> is common to secure high-performing KAMs from competing biotechs — build into client expectation-setting."],
+  mkt_access_mgr:["Market Access Managers with <strong>payer account management and formulary pull-through experience</strong> are in consistent demand at launch-stage biotechs.","At early-stage companies, Market Access Managers are often <strong>building the payer strategy from the ground up</strong> — only present candidates with appetite for that ownership.","<strong>HEOR and health economics literacy</strong> is increasingly expected at this level — probe depth rather than just awareness."],
+  comm_strategy_mgr:["Commercial Strategy Managers at growth-stage biotechs often have <strong>outsized influence on launch planning</strong> relative to their title — position this as a selling point to ambitious candidates.","At this level, <strong>cross-functional experience bridging medical, regulatory, and commercial</strong> is the key differentiator — probe for this in screening.","<strong>Sign-on of $15–30K</strong> is common at this level — build into negotiation prep."],
+  dir_commercial:["Directors of Commercial/Market Access at early-stage biotechs are often <strong>the first commercial hire ahead of launch</strong> — only present candidates who have built a commercial function before.","At this level, <strong>launch experience in the US market is non-negotiable</strong> for most clients — confirm this as a hard criterion before screening.","<strong>Total comp including equity</strong> should be the anchor — Directors at pre-IPO stage often hold options worth 3–5x base over a 4-year vest."],
+  // Business Development
+  bd_analyst:["BD Analysts at early-stage biotechs are often <strong>doing the quantitative heavy lifting on deal modelling and landscape analysis</strong> — probe financial modelling and competitive intelligence skills directly.","At seed/Series A, BD Analysts frequently have <strong>direct access to C-suite and investors</strong> — present candidates who are comfortable in that environment.","<strong>Comp at this level tracks closer to finance than commercial</strong> at many biotechs — ensure candidates have calibrated correctly."],
+  bd_assoc:["BD Associates with <strong>term sheet and licensing agreement experience</strong> are significantly more valuable than pure analysts — probe depth of transaction involvement.","At growth-stage biotechs, BD Associates often <strong>manage CDA/MTA workflows and partner relationships</strong> as well as deal support — flag this to candidates from large pharma BD backgrounds.","<strong>An MBA or science + finance background combination</strong> is the most valued profile at this level in US biotech — lead with this in candidate briefs."],
+  bd_manager:["BD Managers with <strong>end-to-end licensing transaction experience</strong> — from initial outreach through to term sheet — are consistently in short supply.","At Series B/C, BD Managers are often <strong>the day-to-day relationship manager for key partners and collaborators</strong> — probe relationship management track record.","<strong>Sign-on of $15–25K</strong> is standard to secure top BD talent — build into negotiation strategy."],
+  snr_bd_manager:["Senior BD Managers and Alliance Managers with <strong>post-deal integration and governance experience</strong> are highly valued at companies managing active partnerships.","At growth-stage biotechs, Senior BD Managers are often <strong>deputising for the VP/Head of BD</strong> on deal execution — probe whether scope matches the seniority you're positioning.","<strong>Total comp anchoring on equity</strong> matters significantly at this level — particularly at seed/Series A where deal success can unlock meaningful upside."],
+  dir_bd:["Directors of BD at early-stage biotechs are often <strong>the most senior business development resource in the organisation</strong> — only present candidates who are comfortable leading strategy, not just executing it.","At this level, <strong>board and investor relationships</strong> are as important as technical BD skills — assess network quality as part of the screening process.","<strong>Total comp packages routinely exceed $350K–$500K</strong> at well-funded growth-stage biotechs — anchor the conversation on equity + OTE from the outset."],
+  // Finance
+  fin_analyst:["Finance Analysts at biotech companies are expected to be <strong>comfortable with both FP&A and clinical programme budget tracking</strong> — probe both in screening.","At seed/Series A, Finance Analysts often <strong>support investor reporting and board materials</strong> directly — present candidates who are comfortable with that exposure.","<strong>NetSuite, Adaptive, or Anaplan experience</strong> is a common client requirement — confirm system proficiency before briefing."],
+  snr_fin_analyst:["Senior Finance Analysts with <strong>clinical programme budget management experience</strong> are among the most valued profiles at early-stage biotechs.","At this level, candidates are often <strong>being assessed for Finance Manager potential</strong> — help clients articulate the promotion pathway upfront.","<strong>CPA or CFA progression</strong> is a differentiator at Senior Analyst level in the US — include in your screening criteria if client is finance-function focused."],
+  fin_manager:["Finance Managers at growth-stage biotechs are often <strong>the most senior accounting resource in the organisation</strong> — probe whether the client truly needs a Director before anchoring on this title.","At Series B/C, Finance Managers frequently <strong>own the audit preparation and external reporting workstream</strong> — confirm candidate has led this independently.","<strong>Sign-on of $15–25K</strong> is common at this level — build into negotiation strategy."],
+  snr_fin_manager:["Senior Finance Managers at pre-IPO biotechs are often <strong>building the finance infrastructure for a public company</strong> — only present candidates who have been through an IPO process before.","At this level, <strong>SEC reporting and SOX compliance experience</strong> is increasingly expected — confirm before screening for pre-IPO or public clients.","<strong>Total comp anchoring on equity</strong> matters significantly here — pre-IPO finance hires can hold meaningful RSU packages."],
+  dir_finance:["Directors of Finance/Controllers at growth-stage biotechs are often <strong>the first true finance leadership hire</strong> — only present candidates comfortable with building the function alongside executing it.","At this level, <strong>Big 4 audit background or prior Controller experience at a public biotech</strong> is a consistent client preference — confirm before screening.","<strong>Total comp including equity at this level routinely exceeds $300K–$450K</strong> at well-funded biotechs — anchor the comp conversation on OTE + equity from the outset."],
+  // HR / Talent
+  hr_coord:["HR Coordinators at US biotechs are often <strong>managing full onboarding workflows and HRIS administration</strong> from day one — probe system proficiency (Workday, BambooHR, Rippling) in screening.","At seed/Series A, HR Coordinators are frequently <strong>the first dedicated HR hire</strong> — flag this to candidates expecting a structured team environment.","<strong>Comp at this level is tightly ranged</strong> — differentiation is culture, pipeline exposure, and growth pathway. Help candidates prioritise."],
+  hrbp:["HRBPs at growth-stage biotechs are expected to be <strong>genuinely strategic partners to business leaders</strong>, not just HR generalists with a new title — probe for evidence of business impact.","UK HRBPs relocating to the US need to <strong>recalibrate on US employment law complexity</strong> (at-will employment, FMLA, ADA, state-level nuance) — flag this early in the process.","<strong>Experience supporting rapid headcount scaling</strong> (from 50 to 200+) is among the most valued backgrounds for Series A/B clients — lead with this in candidate profiles."],
+  snr_hrbp:["Senior HRBPs and Talent Acquisition Managers at growth-stage biotechs are often <strong>the most senior HR resource in the organisation</strong> — probe whether the client really needs a Director before anchoring on this title.","At this level, <strong>comp benchmarking, job architecture, and HRIS implementation experience</strong> are increasingly expected — probe all three in screening.","<strong>Sign-on of $10–20K</strong> is common at this level — build into negotiation strategy."],
+  hr_manager:["HR Managers at US biotechs are often <strong>managing employee relations, performance cycles, and benefit administration simultaneously</strong> — probe for demonstrated multi-workstream ownership.","At Series B/C, HR Managers are frequently <strong>being assessed for Head of HR potential</strong> — help clients articulate the growth pathway before offer stage.","<strong>Workday or similar HRIS implementation experience</strong> is a consistent differentiator at HR Manager level in growth-stage biotech — include in your screening criteria."],
+  dir_hr:["Directors of HR and Heads of Talent at early-stage biotechs are often <strong>the first true HR leadership hire</strong> — only present candidates comfortable with building the people function from scratch.","At this level, <strong>experience designing and implementing total rewards frameworks</strong> is as important as traditional HR generalist skills — probe this specifically.","<strong>Total comp packages at this level routinely include equity grants of $80K–$150K</strong> at growth-stage companies — ensure candidates understand total package value, not just base."]
+};
+
+const TP_GENERIC = {
+  'c-suite':["Anchor the conversation on <strong>total comp, not base</strong> — equity often represents 40–70% of total value at growth-stage companies.","Ask about <strong>409A valuation and preferred vs. common stock spread</strong> before presenting equity figures to candidates.","C-suite offers almost always include <strong>double-trigger acceleration</strong> — confirm this is in the offer."],
+  vp:["VPs typically see <strong>equity refresh grants</strong> after year 1–2 — worth building into your comp narrative upfront.","At Series A/B, a VP with a <strong>strong network bring</strong> can negotiate an uplift of 10–15% on initial equity.","US VPs expect <strong>full healthcare (medical, dental, vision)</strong> — make sure the client articulates benefits value."],
+  director:["Director-level candidates are most sensitive to <strong>career progression clarity</strong> — VP pathway matters as much as comp.","<strong>Sign-on cash</strong> is often the easiest lever — clients can usually flex $20–$40K without board approval.","At seed/Series A, Directors often take a dual-track: <strong>IC vs. future manager</strong> — clarify with client upfront."],
+  manager:["Managers often undervalue their <strong>US market scarcity</strong> — clinical ops and reg affairs managers are in particularly high demand.","<strong>Bonus structure clarity</strong> matters at this level — discretionary vs. formulaic bonus changes candidate perception significantly.","UK candidates at manager level often have a <strong>salary expectation gap of 20–35%</strong> — manage upward early."],
+  associate:["Entry-level US biotech associates expect <strong>structured L&D and clear promotion timelines</strong> — include in your pitch.","<strong>Relocation packages</strong> for associates are less common — flag cost-of-living differences for UK/EU candidates early.","Associate equity is modest but <strong>options at seed stage</strong> can still be meaningful — help candidates do the maths."]
+};
+
+function onFnChange() {
+  const fn = document.getElementById('fn').value;
+  const subroleRow = document.getElementById('subrole-row');
+  const senField = document.getElementById('seniority-field');
+  const subroleSelect = document.getElementById('subrole');
+  if (SUBROLES[fn]) {
+    const cfg = SUBROLES[fn];
+    document.getElementById('subrole-hint').textContent = cfg.hint;
+    document.getElementById('subrole-label').textContent = cfg.label;
+    subroleSelect.innerHTML = '<option value="">Select role</option>' +
+      cfg.options.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+    subroleRow.classList.add('visible');
+    senField.style.display = 'none';
+  } else {
+    subroleRow.classList.remove('visible');
+    senField.style.display = 'block';
+  }
+  document.getElementById('results').classList.remove('visible');
+  document.getElementById('empty').style.display = 'block';
+}
+
+function fmt(n) { return '$' + Math.round(n).toLocaleString() + 'K'; }
+
+function calculate() {
+  const fn = document.getElementById('fn').value;
+  const stage = document.getElementById('stage').value;
+  const hub = document.getElementById('hub').value;
+  const subrole = document.getElementById('subrole').value;
+  const seniority = document.getElementById('seniority').value;
+  if (!fn || !stage || !hub) { alert('Please select function, company stage and state.'); return; }
+  if (!subrole) { alert('Please select a specific role.'); return; }
+
+  const mult = HUB_MULT[hub] * STAGE_MULT[stage];
+  let lo, hi, bpct, equityTier, roleName;
+  [lo, hi] = BASE_ROLES[subrole];
+  bpct = BONUS_ROLE[subrole];
+  equityTier = EQUITY_TIER[subrole];
+  roleName = SUBROLES[fn].options.find(o => o.value === subrole).label;
+  lo *= mult; hi *= mult;
+  const mid = (lo+hi)/2;
+  const blo = lo*bpct/100, bhi = hi*bpct/100, bmid = mid*bpct/100;
+
+  document.getElementById('result-header').innerHTML =
+    `<strong>${FN_LABELS[fn]}</strong> &nbsp;·&nbsp; <strong>${roleName}</strong> &nbsp;·&nbsp; ${STAGE_LABELS[stage]} &nbsp;·&nbsp; ${HUB_LABELS[hub]}`;
+  document.getElementById('base-range').textContent = fmt(lo) + ' – ' + fmt(hi);
+  document.getElementById('base-mid').textContent = fmt(mid);
+  document.getElementById('bonus-range').textContent = bpct + '% target (' + fmt(blo) + ' – ' + fmt(bhi) + ')';
+  document.getElementById('ote').textContent = fmt(mid + bmid);
+
+  const eq = EQUITY_TABLE[equityTier][stage];
+  document.getElementById('equity-range').textContent = eq[0];
+  const annParts = eq[0].match(/\$(\d+)K/g);
+  document.getElementById('equity-ann').textContent = annParts
+    ? annParts.map(p => p.replace(/\$(\d+)K/, (_,n) => '$'+Math.round(n/4)+'K')).join(' – ') + '/yr' : '—';
+
+  // Bars
+  let barItems;
+  const barColors = ['#4f8cff','#00e5a0','#ffb347','#ff6b9d','#c084fc','#a78bfa','#34d399','#fb923c','#60a5fa'];
+  barItems = SUBROLES[fn].options.map(o => ({
+    label: o.label, val: ((BASE_ROLES[o.value][0]+BASE_ROLES[o.value][1])/2)*mult, isActive: o.value===subrole
+  }));
+  const maxVal = Math.max(...barItems.map(b=>b.val));
+  document.getElementById('bars-title').textContent = 'Salary comparison — ' + FN_LABELS[fn];
+  document.getElementById('seniority-bars').innerHTML = barItems.map((b,i) =>
+    `<div class="bar-row">
+      <div class="bar-meta">
+        <span class="bar-name" style="${b.isActive?'color:var(--text);font-weight:500;':''}">${b.label}</span>
+        <span class="bar-val">${fmt(b.val)} mid</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${Math.round(b.val/maxVal*100)}%;background:${barColors[i%barColors.length]};opacity:${b.isActive?'1':'0.4'}"></div>
+      </div>
+    </div>`).join('');
+
+  // Equity table
+  document.getElementById('eq-level-label').textContent = roleName;
+  const stageOrder = ['seed','seriesab','seriesc','prepublic','public','bigpharma','cdmo'];
+  document.getElementById('equity-rows').innerHTML = stageOrder.map(st => {
+    const d = EQUITY_TABLE[equityTier][st], isActive = st===stage;
+    return `<div class="eq-cell name" style="${isActive?'color:var(--text);font-weight:500;':''}">${STAGE_LABELS[st]}</div>
+    <div class="eq-cell" style="text-align:right;${isActive?'color:var(--accent);':''}">${d[0]}</div>
+    <div class="eq-cell" style="text-align:right;">${d[1]}</div>
+    <div class="eq-cell" style="text-align:right;">${d[2]}</div>`;
+  }).join('');
+
+  document.getElementById('insights-list').innerHTML = INSIGHTS[stage].map(t =>
+    `<div class="insight-item"><div class="insight-dot"></div><div class="insight-text">${t}</div></div>`).join('');
+
+  const tps = (TP_ROLE[subrole]) ? TP_ROLE[subrole] : (TP_GENERIC[equityTier] || TP_GENERIC['manager']);
+  document.getElementById('talking-pts-list').innerHTML = tps.map(t => `<div class="tp-item">${t}</div>`).join('');
+
+  document.getElementById('empty').style.display = 'none';
+  document.getElementById('results').classList.add('visible');
+  document.getElementById('results').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function resetForm() {
+  ['fn','stage','hub','subrole','seniority'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('subrole-row').classList.remove('visible');
+  document.getElementById('seniority-field').style.display = 'block';
+  document.getElementById('results').classList.remove('visible');
+  document.getElementById('empty').style.display = 'block';
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+</script>
+</body>
+</html>
